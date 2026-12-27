@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.northfield.chronobeat.domain.model.MicGainProfile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -35,7 +36,10 @@ data class BenchPreferences(
     val widgetCoscReady: Boolean = false,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BenchPreferencesRepository(private val context: Context) {
+
+    private val writeDispatcher = Dispatchers.IO.limitedParallelism(1)
 
     private object Keys {
         val CALIBER_ID = stringPreferencesKey("selected_caliber_id")
@@ -76,7 +80,7 @@ class BenchPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setCaliberAndLift(caliberId: String, liftAngleDeg: Double, bphOverride: Int?) =
-        withContext(Dispatchers.IO) {
+        withContext(writeDispatcher) {
             context.benchDataStore.edit { prefs ->
                 prefs[Keys.CALIBER_ID] = caliberId
                 prefs[Keys.LIFT_ANGLE] = liftAngleDeg.coerceIn(30.0, 68.0)
@@ -84,37 +88,37 @@ class BenchPreferencesRepository(private val context: Context) {
             }
         }
 
-    suspend fun setLiftAngle(liftAngleDeg: Double) = withContext(Dispatchers.IO) {
+    suspend fun setLiftAngle(liftAngleDeg: Double) = withContext(writeDispatcher) {
         context.benchDataStore.edit { prefs ->
             prefs[Keys.LIFT_ANGLE] = liftAngleDeg.coerceIn(30.0, 68.0)
         }
     }
 
-    suspend fun setManualBphOverride(bph: Int?) = withContext(Dispatchers.IO) {
+    suspend fun setManualBphOverride(bph: Int?) = withContext(writeDispatcher) {
         context.benchDataStore.edit { prefs ->
             prefs[Keys.MANUAL_BPH] = bph ?: 0
         }
     }
 
-    suspend fun setNoiseGateThreshold(threshold: Float) = withContext(Dispatchers.IO) {
+    suspend fun setNoiseGateThreshold(threshold: Float) = withContext(writeDispatcher) {
         context.benchDataStore.edit { prefs ->
             prefs[Keys.NOISE_GATE] = threshold.coerceIn(0.05f, 0.95f)
         }
     }
 
-    suspend fun setMicGainProfile(profile: MicGainProfile) = withContext(Dispatchers.IO) {
+    suspend fun setMicGainProfile(profile: MicGainProfile) = withContext(writeDispatcher) {
         context.benchDataStore.edit { prefs ->
             prefs[Keys.MIC_GAIN] = profile.id
         }
     }
 
-    suspend fun setDynamicColorEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun setDynamicColorEnabled(enabled: Boolean) = withContext(writeDispatcher) {
         context.benchDataStore.edit { prefs ->
             prefs[Keys.DYNAMIC_COLOR] = enabled
         }
     }
 
-    suspend fun setActiveWatchId(watchId: String?) = withContext(Dispatchers.IO) {
+    suspend fun setActiveWatchId(watchId: String?) = withContext(writeDispatcher) {
         context.benchDataStore.edit { prefs ->
             if (watchId.isNullOrBlank()) {
                 prefs.remove(Keys.ACTIVE_WATCH_ID)
@@ -124,20 +128,20 @@ class BenchPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setDebugProOverride(enabled: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun setDebugProOverride(enabled: Boolean) = withContext(writeDispatcher) {
         context.benchDataStore.edit { prefs ->
             prefs[Keys.DEBUG_PRO] = enabled
         }
     }
 
-    suspend fun updateCloudSyncTimestamp(timestampMs: Long) = withContext(Dispatchers.IO) {
+    suspend fun updateCloudSyncTimestamp(timestampMs: Long) = withContext(writeDispatcher) {
         context.benchDataStore.edit { prefs ->
             prefs[Keys.LAST_SYNC] = timestampMs
         }
     }
 
     suspend fun updateWidgetSummary(watchName: String, summaryLine: String, coscReady: Boolean) =
-        withContext(Dispatchers.IO) {
+        withContext(writeDispatcher) {
             context.benchDataStore.edit { prefs ->
                 prefs[Keys.WIDGET_WATCH] = watchName
                 prefs[Keys.WIDGET_SUMMARY] = summaryLine

@@ -133,7 +133,7 @@ fun ProUpgradeScreen(
                 )
             }
 
-            if (BuildConfig.DEBUG || !entitlement.isBillingAvailable) {
+            if (BuildConfig.DEBUG) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     modifier = Modifier.fillMaxWidth(),

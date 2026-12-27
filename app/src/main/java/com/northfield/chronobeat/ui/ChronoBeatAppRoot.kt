@@ -73,12 +73,16 @@ fun ChronoBeatAppRoot(viewModel: ChronoBeatViewModel) {
     val createBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
-        if (uri != null) writeJsonBackup(scope, context, uri, viewModel::exportBackupJson)
+        if (uri != null) {
+            writeJsonBackup(scope, context, uri, viewModel::exportBackupJson, viewModel::showBanner)
+        }
     }
     val openBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null) readJsonBackup(scope, context, uri, viewModel::importBackupJson)
+        if (uri != null) {
+            readJsonBackup(scope, context, uri, viewModel::importBackupJson, viewModel::showBanner)
+        }
     }
 
     LaunchedEffect(uiState.bannerMessage, entitlement.statusMessage) {
@@ -111,17 +115,29 @@ fun ChronoBeatAppRoot(viewModel: ChronoBeatViewModel) {
                     sessions = sessions,
                     aiHistory = aiHistory,
                     onRequestMic = { toggleOrRequestMic(context, uiState, viewModel, micLauncher::launch) },
-                    onExportBackup = { createBackupLauncher.launch("chronobeat-vault-backup.json") },
-                    onImportBackup = { openBackupLauncher.launch(arrayOf("application/json")) },
+                    onExportBackup = {
+                        runCatching {
+                            createBackupLauncher.launch("chronobeat-vault-backup.json")
+                        }.onFailure { viewModel.showBanner("Unable to open file saver.") }
+                    },
+                    onImportBackup = {
+                        runCatching {
+                            openBackupLauncher.launch(arrayOf("application/json"))
+                        }.onFailure { viewModel.showBanner("Unable to open file picker.") }
+                    },
                     onExportCsv = {
                         scope.launch {
-                            shareTextFile(context, "chronobeat-sessions.csv", "text/csv", viewModel.exportAllCsv())
+                            runCatching {
+                                shareTextFile(context, "chronobeat-sessions.csv", "text/csv", viewModel.exportAllCsv())
+                            }.onFailure { viewModel.showBanner("CSV export failed: ${it.message}") }
                         }
                     },
                     onExportPdf = { session ->
                         scope.launch {
-                            val file = viewModel.generatePdfCertificateFile(session)
-                            shareExistingFile(context, file, "application/pdf", "Share Watchmaker Certificate")
+                            runCatching {
+                                val file = viewModel.generatePdfCertificateFile(session)
+                                shareExistingFile(context, file, "application/pdf", "Share Watchmaker Certificate")
+                            }.onFailure { viewModel.showBanner("PDF export failed: ${it.message}") }
                         }
                     },
                 )
@@ -167,7 +183,7 @@ private fun DestinationRouter(
             onManualBphChange = viewModel::updateManualBphOverride,
             onMicGainChange = viewModel::updateMicGainProfile,
             onExportCsv = onExportCsv,
-            onExportSessionText = { session -> sharePlainSummary(context, session) },
+            onExportSessionText = { session -> sharePlainSummary(context, session, viewModel::showBanner) },
             onExportSessionPdf = onExportPdf,
             onDeleteSession = viewModel::deleteSession,
         )
@@ -215,7 +231,7 @@ private fun DestinationRouter(
             onSyncCloudNow = viewModel::syncCloudNow,
             onExportJsonBackup = onExportBackup,
             onImportJsonBackup = onImportBackup,
-            onOpenPrivacyPolicy = { openPrivacyPolicy(context) },
+            onOpenPrivacyPolicy = { openPrivacyPolicy(context, viewModel::showBanner) },
         )
     }
 }
@@ -246,11 +262,16 @@ private fun writeJsonBackup(
     context: Context,
     uri: Uri,
     exportProvider: () -> String,
+    onError: (String) -> Unit,
 ) {
     scope.launch(Dispatchers.IO) {
-        val payload = exportProvider()
-        context.contentResolver.openOutputStream(uri)?.use { out ->
-            out.write(payload.toByteArray(Charsets.UTF_8))
+        runCatching {
+            val payload = exportProvider()
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(payload.toByteArray(Charsets.UTF_8))
+            } ?: error("Output stream unavailable.")
+        }.onFailure { err ->
+            onError("Backup export failed: ${err.message}")
         }
     }
 }
@@ -260,13 +281,16 @@ private fun readJsonBackup(
     context: Context,
     uri: Uri,
     importer: (String) -> Unit,
+    onError: (String) -> Unit,
 ) {
     scope.launch(Dispatchers.IO) {
-        val text = context.contentResolver.openInputStream(uri)?.use { input ->
-            readBoundedUtf8(input, BenchExportCodec.MAX_IMPORT_BYTES + 1)
-        }
-        if (text != null) {
+        runCatching {
+            val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                readBoundedUtf8(input, BenchExportCodec.MAX_IMPORT_BYTES + 1)
+            } ?: error("Unable to read backup file.")
             importer(text)
+        }.onFailure { err ->
+            onError("Backup import failed: ${err.message}")
         }
     }
 }
@@ -284,20 +308,32 @@ private fun readBoundedUtf8(input: InputStream, maxBytes: Int): String {
     return String(out.toByteArray(), Charsets.UTF_8)
 }
 
-private fun sharePlainSummary(context: Context, session: TimingSessionRecord) {
-    val text = BenchExportCodec.exportPlainTextSummary(session)
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
+private fun sharePlainSummary(
+    context: Context,
+    session: TimingSessionRecord,
+    onError: (String) -> Unit,
+) {
+    runCatching {
+        val text = BenchExportCodec.exportPlainTextSummary(session)
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        context.startActivity(Intent.createChooser(shareIntent, "Share Timing Summary"))
+    }.onFailure { err ->
+        onError("Share unavailable: ${err.message}")
     }
-    context.startActivity(Intent.createChooser(shareIntent, "Share Timing Summary"))
 }
 
-private fun openPrivacyPolicy(context: Context) {
-    val uri = Uri.parse(
-        "https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#chrono-beat",
-    )
-    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), "Open Privacy Policy"))
+private fun openPrivacyPolicy(context: Context, onError: (String) -> Unit) {
+    runCatching {
+        val uri = Uri.parse(
+            "https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#chrono-beat",
+        )
+        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), "Open Privacy Policy"))
+    }.onFailure { err ->
+        onError("No browser available: ${err.message}")
+    }
 }
 
 private suspend fun shareTextFile(

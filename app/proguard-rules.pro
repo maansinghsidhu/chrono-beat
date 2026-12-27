@@ -13,9 +13,12 @@
 -keepclasseswithmembers class com.northfield.chronobeat.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+-keep enum com.northfield.chronobeat.domain.model.** { *; }
 
-# Room Database Entities & DAOs
--keep class * extends androidx.room.RoomDatabase
+# Room Database Entities, DAOs & Generated Impl
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
 -keep @androidx.room.Entity class com.northfield.chronobeat.** { *; }
 -keep @androidx.room.Dao interface com.northfield.chronobeat.** { *; }
 

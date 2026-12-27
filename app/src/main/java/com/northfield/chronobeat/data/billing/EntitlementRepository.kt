@@ -13,6 +13,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.northfield.chronobeat.BuildConfig
 import com.northfield.chronobeat.data.local.BenchPreferencesRepository
 import com.northfield.chronobeat.domain.model.AppTier
 import kotlinx.coroutines.CoroutineScope
@@ -122,13 +123,14 @@ class PlayBillingEntitlementRepository(
         scope.launch {
             prefsRepo.preferencesFlow.collect { prefs ->
                 _state.update { current ->
-                    val effectiveTier = if (current.activePlayEntitlement || prefs.debugProOverride) {
+                    val allowPreview = BuildConfig.DEBUG && prefs.debugProOverride
+                    val effectiveTier = if (current.activePlayEntitlement || allowPreview) {
                         AppTier.PRO
                     } else {
                         AppTier.FREE
                     }
                     current.copy(
-                        debugProOverride = prefs.debugProOverride,
+                        debugProOverride = allowPreview,
                         tier = effectiveTier,
                     )
                 }
@@ -159,6 +161,7 @@ class PlayBillingEntitlementRepository(
     }
 
     override fun setDebugProPreview(enabled: Boolean) {
+        if (!BuildConfig.DEBUG) return
         _state.update { current ->
             val effectiveTier = if (current.activePlayEntitlement || enabled) AppTier.PRO else AppTier.FREE
             current.copy(
@@ -364,7 +367,8 @@ class PlayBillingEntitlementRepository(
         }
 
         _state.update { current ->
-            val effectiveTier = if (hasPurchased || current.debugProOverride) AppTier.PRO else AppTier.FREE
+            val allowPreview = BuildConfig.DEBUG && current.debugProOverride
+            val effectiveTier = if (hasPurchased || allowPreview) AppTier.PRO else AppTier.FREE
             val msg = when {
                 hasPending -> "Purchase is pending Play verification. Pro unlocks once payment settles."
                 userInitiatedRestore && hasPurchased -> "ChronoBeat Pro entitlement restored."

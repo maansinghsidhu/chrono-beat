@@ -18,15 +18,27 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleIntentAction(intent)
+        if (savedInstanceState == null) {
+            handleIntentAction(intent)
+        }
         setContent {
             ChronoBeatAppRoot(viewModel = viewModel)
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onForegroundResumed()
+    }
+
     override fun onResume() {
         super.onResume()
         viewModel.refreshEntitlements()
+    }
+
+    override fun onStop() {
+        viewModel.onBackgroundPaused()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

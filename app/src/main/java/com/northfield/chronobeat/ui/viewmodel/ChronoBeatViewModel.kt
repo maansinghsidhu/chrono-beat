@@ -5,6 +5,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.northfield.chronobeat.ChronoBeatApplication
 import com.northfield.chronobeat.data.audio.CaptureParams
@@ -45,6 +46,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.Locale
 import java.util.UUID
@@ -94,7 +97,10 @@ data class ChronoBeatUiState(
     val bannerMessage: String? = null,
 )
 
-class ChronoBeatViewModel(application: Application) : AndroidViewModel(application) {
+class ChronoBeatViewModel(
+    application: Application,
+    private val savedStateHandle: SavedStateHandle,
+) : AndroidViewModel(application) {
 
     private val app = application as ChronoBeatApplication
     private val prefsRepo = app.preferencesRepository
@@ -103,8 +109,37 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     private val billingRepo = app.entitlementRepository
     private val firebaseRepo = app.firebaseSyncAndAiRepository
 
+    private val restoredPositions: Map<WatchPosition, PositionMeasurement> =
+        savedStateHandle.get<String>(KEY_RECORDED_JSON)?.let { raw ->
+            runCatching {
+                Json.decodeFromString<List<PositionMeasurement>>(raw).associateBy { it.position }
+            }.getOrDefault(emptyMap())
+        } ?: emptyMap()
+
+    private val restoredDest: ChronoBeatDestination =
+        savedStateHandle.get<String>(KEY_DEST)?.let { name ->
+            ChronoBeatDestination.entries.firstOrNull { it.name == name }
+        } ?: ChronoBeatDestination.CONSOLE
+
+    private val restoredTab: BenchDeckTab =
+        savedStateHandle.get<String>(KEY_DECK)?.let { name ->
+            BenchDeckTab.entries.firstOrNull { it.name == name }
+        } ?: BenchDeckTab.COSC_WORKFLOW
+
+    private val restoredPos: WatchPosition =
+        savedStateHandle.get<String>(KEY_ACTIVE_POS)?.let { name ->
+            WatchPosition.entries.firstOrNull { it.name == name }
+        } ?: WatchPosition.DU
+
     private val _uiState = MutableStateFlow(
-        ChronoBeatUiState(cloudAuth = firebaseRepo.currentAuthState()),
+        ChronoBeatUiState(
+            destination = restoredDest,
+            deckTab = restoredTab,
+            activePosition = restoredPos,
+            recordedPositions = restoredPositions,
+            coscSummary = CoscEvaluator.evaluate(WatchPosition.entries.mapNotNull { restoredPositions[it] }),
+            cloudAuth = firebaseRepo.currentAuthState(),
+        ),
     )
     val uiState: StateFlow<ChronoBeatUiState> = _uiState.asStateFlow()
 
@@ -127,6 +162,7 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
 
     private var captureJob: Job? = null
     private var localPrefsDirty = false
+    private var pausedByLifecycle = false
 
     init {
         viewModelScope.launch {
@@ -141,11 +177,33 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun navigateTo(destination: ChronoBeatDestination) {
+        savedStateHandle[KEY_DEST] = destination.name
         _uiState.update { it.copy(destination = destination) }
     }
 
     fun selectDeckTab(tab: BenchDeckTab) {
+        savedStateHandle[KEY_DECK] = tab.name
         _uiState.update { it.copy(deckTab = tab) }
+    }
+
+    fun onForegroundResumed() {
+        if (pausedByLifecycle) {
+            pausedByLifecycle = false
+            startCapture()
+        }
+    }
+
+    fun onBackgroundPaused() {
+        if (_uiState.value.isCapturing) {
+            pausedByLifecycle = true
+            captureJob?.cancel()
+            captureJob = null
+            _uiState.update { it.copy(isCapturing = false) }
+        }
+    }
+
+    fun showBanner(message: String) {
+        _uiState.update { it.copy(bannerMessage = message) }
     }
 
     fun onPermissionResult(granted: Boolean) {
@@ -198,21 +256,31 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
         captureJob?.cancel()
         _uiState.update { it.copy(isCapturing = true) }
         captureJob = viewModelScope.launch {
-            audioEngine.streamFrames {
-                val prefs = preferences.value
-                val state = _uiState.value
-                CaptureParams(
-                    sourceMode = state.sourceMode,
-                    liftAngleDeg = prefs.liftAngleDeg,
-                    noiseGateThreshold = prefs.noiseGateThreshold,
-                    micGainProfile = prefs.micGainProfile,
-                    manualBphOverride = prefs.manualBphOverride,
-                    simTargetBph = state.selectedCaliber.bph,
-                    simRateSecPerDay = state.simRatePresetSecDay + positionOffset(state.activePosition),
-                    simBeatErrorMs = state.simBeatErrorPresetMs,
-                    simAmplitudeDeg = 286.0 - verticalDrop(state.activePosition),
-                )
-            }.collect { frame ->
+            audioEngine.streamFrames(
+                paramsProvider = {
+                    val prefs = preferences.value
+                    val state = _uiState.value
+                    CaptureParams(
+                        sourceMode = state.sourceMode,
+                        liftAngleDeg = prefs.liftAngleDeg,
+                        noiseGateThreshold = prefs.noiseGateThreshold,
+                        micGainProfile = prefs.micGainProfile,
+                        manualBphOverride = prefs.manualBphOverride,
+                        simTargetBph = state.selectedCaliber.bph,
+                        simRateSecPerDay = state.simRatePresetSecDay + positionOffset(state.activePosition),
+                        simBeatErrorMs = state.simBeatErrorPresetMs,
+                        simAmplitudeDeg = 286.0 - verticalDrop(state.activePosition),
+                    )
+                },
+                onMicUnavailable = {
+                    _uiState.update {
+                        it.copy(
+                            sourceMode = CaptureSourceMode.BENCH_SIMULATOR,
+                            bannerMessage = "Microphone unavailable — reverted to Bench Reference Signal.",
+                        )
+                    }
+                },
+            ).collect { frame ->
                 _uiState.update { it.copy(frame = frame) }
             }
         }
@@ -233,6 +301,7 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun selectPosition(position: WatchPosition) {
+        savedStateHandle[KEY_ACTIVE_POS] = position.name
         _uiState.update { it.copy(activePosition = position) }
     }
 
@@ -254,6 +323,8 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
         }
         val orderedList = WatchPosition.entries.mapNotNull { updatedMap[it] }
         val nextPos = WatchPosition.entries.firstOrNull { it !in updatedMap } ?: state.activePosition
+        savedStateHandle[KEY_ACTIVE_POS] = nextPos.name
+        savedStateHandle[KEY_RECORDED_JSON] = Json.encodeToString(orderedList)
         _uiState.update {
             it.copy(
                 recordedPositions = updatedMap,
@@ -264,6 +335,7 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun clearRecordedPositions() {
+        savedStateHandle.remove<String>(KEY_RECORDED_JSON)
         _uiState.update {
             it.copy(
                 recordedPositions = emptyMap(),
@@ -361,6 +433,7 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun updateLiftAngle(angleDeg: Double) {
+        localPrefsDirty = true
         val clamped = angleDeg.coerceIn(30.0, 68.0)
         _preferences.update { it.copy(liftAngleDeg = clamped) }
         viewModelScope.launch(Dispatchers.IO) {
@@ -369,6 +442,7 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun updateNoiseGate(threshold: Float) {
+        localPrefsDirty = true
         val clamped = threshold.coerceIn(0.05f, 0.95f)
         _preferences.update { it.copy(noiseGateThreshold = clamped) }
         viewModelScope.launch(Dispatchers.IO) {
@@ -377,6 +451,7 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun updateMicGainProfile(profile: MicGainProfile) {
+        localPrefsDirty = true
         _preferences.update { it.copy(micGainProfile = profile) }
         viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setMicGainProfile(profile)
@@ -384,6 +459,7 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun updateManualBphOverride(bph: Int?) {
+        localPrefsDirty = true
         _preferences.update { it.copy(manualBphOverride = bph) }
         viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setManualBphOverride(bph)
@@ -391,6 +467,7 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun setDynamicColor(enabled: Boolean) {
+        localPrefsDirty = true
         _preferences.update { it.copy(dynamicColorEnabled = enabled) }
         viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setDynamicColorEnabled(enabled)
@@ -436,7 +513,15 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
             notes = draft.notes.trim(),
             updatedAtMs = System.currentTimeMillis(),
         )
-        viewModelScope.launch {
+        localPrefsDirty = true
+        _preferences.update {
+            it.copy(
+                activeWatchId = id,
+                liftAngleDeg = record.liftAngleDeg,
+                manualBphOverride = record.bph,
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
             dao.upsertWatch(record.toEntity())
             prefsRepo.setActiveWatchId(id)
             prefsRepo.setCaliberAndLift(_uiState.value.selectedCaliber.id, record.liftAngleDeg, record.bph)
@@ -445,22 +530,33 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun activateWatch(watch: WatchRecord) {
-        viewModelScope.launch {
+        localPrefsDirty = true
+        _preferences.update {
+            it.copy(
+                activeWatchId = watch.id,
+                liftAngleDeg = watch.liftAngleDeg,
+                manualBphOverride = watch.bph,
+            )
+        }
+        navigateTo(ChronoBeatDestination.CONSOLE)
+        _uiState.update {
+            it.copy(bannerMessage = "Armed bench for ${watch.name} (${watch.bph} BPH).")
+        }
+        viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setActiveWatchId(watch.id)
             prefsRepo.setCaliberAndLift(_uiState.value.selectedCaliber.id, watch.liftAngleDeg, watch.bph)
-            _uiState.update {
-                it.copy(
-                    destination = ChronoBeatDestination.CONSOLE,
-                    bannerMessage = "Armed bench for ${watch.name} (${watch.bph} BPH).",
-                )
-            }
         }
     }
 
     fun deleteWatch(watchId: String) {
-        viewModelScope.launch {
+        val clearedActive = preferences.value.activeWatchId == watchId
+        if (clearedActive) {
+            localPrefsDirty = true
+            _preferences.update { it.copy(activeWatchId = null) }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
             dao.deleteWatch(watchId)
-            if (preferences.value.activeWatchId == watchId) {
+            if (clearedActive) {
                 prefsRepo.setActiveWatchId(null)
             }
             _uiState.update { it.copy(bannerMessage = "Removed watch from Vault.") }
@@ -504,19 +600,26 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun applyAiCaliberToBench(diagnosis: AiCaliberDiagnosis) {
-        viewModelScope.launch {
+        localPrefsDirty = true
+        _preferences.update {
+            it.copy(
+                liftAngleDeg = diagnosis.recommendedLiftAngleDeg.coerceIn(30.0, 68.0),
+                manualBphOverride = diagnosis.probableBph,
+            )
+        }
+        navigateTo(ChronoBeatDestination.CONSOLE)
+        _uiState.update {
+            it.copy(
+                bannerMessage = "Applied ${diagnosis.caliberGuess} " +
+                    "(${diagnosis.recommendedLiftAngleDeg.toInt()}° lift).",
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setCaliberAndLift(
                 _uiState.value.selectedCaliber.id,
                 diagnosis.recommendedLiftAngleDeg,
                 diagnosis.probableBph,
             )
-            _uiState.update {
-                it.copy(
-                    destination = ChronoBeatDestination.CONSOLE,
-                    bannerMessage = "Applied ${diagnosis.caliberGuess} " +
-                        "(${diagnosis.recommendedLiftAngleDeg.toInt()}° lift).",
-                )
-            }
         }
     }
 
@@ -646,6 +749,10 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
 
     companion object {
         const val FREE_WATCH_LIMIT = 2
+        private const val KEY_DEST = "dest"
+        private const val KEY_DECK = "deck"
+        private const val KEY_ACTIVE_POS = "active_pos"
+        private const val KEY_RECORDED_JSON = "recorded_positions_json"
 
         private fun formatSigned(value: Double): String {
             val sign = if (value >= 0.0) "+" else ""

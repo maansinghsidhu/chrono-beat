@@ -1,0 +1,26 @@
+appId: com.northfield.chronobeat
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "timegrapher_canvas"
+    timeout: 15000
+- assertVisible:
+    id: "hud_rate_value"
+- assertVisible:
+    id: "hud_beat_error_value"
+- assertVisible:
+    id: "hud_amplitude_value"
+- assertVisible:
+    id: "noise_gate_slider"
+- takeScreenshot: "01-live-timegrapher-console"
+- tapOn:
+    id: "capture_toggle_btn"
+- tapOn:
+    id: "capture_toggle_btn"
+- tapOn:
+    id: "reset_trace_btn"
+- assertVisible:
+    id: "timegrapher_canvas"
+- takeScreenshot: "01-live-timegrapher-resumed"

@@ -1,0 +1,40 @@
+appId: com.northfield.chronobeat
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "timegrapher_canvas"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "record_position_btn"
+    direction: DOWN
+- tapOn:
+    id: "record_position_btn"
+- scrollUntilVisible:
+    element:
+      id: "pos_chip_DD"
+    direction: UP
+- tapOn:
+    id: "pos_chip_DD"
+- scrollUntilVisible:
+    element:
+      id: "record_position_btn"
+    direction: DOWN
+- tapOn:
+    id: "record_position_btn"
+- takeScreenshot: "03-six-pos-cosc-recorded"
+- scrollUntilVisible:
+    element:
+      id: "save_session_btn"
+    direction: DOWN
+- tapOn:
+    id: "save_session_btn"
+- extendedWaitUntil:
+    visible:
+      id: "export_csv_btn"
+    timeout: 10000
+- assertVisible:
+    id: "export_csv_btn"
+- takeScreenshot: "03-session-log-export"

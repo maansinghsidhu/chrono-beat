@@ -1,0 +1,48 @@
+appId: com.northfield.chronobeat
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "timegrapher_canvas"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "deck_tab_caliber_gain"
+    direction: DOWN
+- tapOn:
+    id: "deck_tab_caliber_gain"
+- scrollUntilVisible:
+    element:
+      id: "caliber_chip_omega_8800"
+    direction: DOWN
+- tapOn:
+    id: "caliber_chip_omega_8800"
+- scrollUntilVisible:
+    element:
+      id: "lift_angle_value"
+    direction: DOWN
+- assertVisible:
+    text: "38.0°"
+- scrollUntilVisible:
+    element:
+      id: "gain_chip_piezo"
+    direction: DOWN
+- tapOn:
+    id: "gain_chip_piezo"
+- takeScreenshot: "02-caliber-lift-angle-piezo"
+- tapOn:
+    id: "nav_pro_btn"
+- extendedWaitUntil:
+    visible:
+      id: "plan_card_chronobeat_pro_yearly"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "debug_pro_switch"
+    direction: DOWN
+- tapOn:
+    id: "debug_pro_switch"
+- takeScreenshot: "02-pro-upgrade-preview"
+- tapOn:
+    id: "pro_back_btn"

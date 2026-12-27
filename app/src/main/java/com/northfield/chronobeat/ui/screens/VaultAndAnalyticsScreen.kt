@@ -35,7 +35,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,8 +67,8 @@ fun VaultAndAnalyticsScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    var showAddDialog by remember { mutableStateOf(false) }
-    var pendingDeleteWatch by remember { mutableStateOf<WatchRecord?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingDeleteWatchId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -139,7 +139,7 @@ fun VaultAndAnalyticsScreen(
                         watch = watch,
                         isActive = watch.id == activeWatchId,
                         onArmBench = { onActivateWatch(watch) },
-                        onDelete = { pendingDeleteWatch = watch },
+                        onDelete = { pendingDeleteWatchId = watch.id },
                     )
                 }
             }
@@ -161,27 +161,30 @@ fun VaultAndAnalyticsScreen(
         )
     }
 
-    pendingDeleteWatch?.let { target ->
-        AlertDialog(
-            onDismissRequest = { pendingDeleteWatch = null },
-            title = { Text("Remove ${target.name}?") },
-            text = { Text("This deletes the watch profile from your local Watch Vault.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDeleteWatch(target.id)
-                        pendingDeleteWatch = null
-                    },
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteWatch = null }) {
-                    Text("Cancel")
-                }
-            },
-        )
+    pendingDeleteWatchId?.let { targetId ->
+        val target = watches.firstOrNull { it.id == targetId }
+        if (target != null) {
+            AlertDialog(
+                onDismissRequest = { pendingDeleteWatchId = null },
+                title = { Text("Remove ${target.name}?") },
+                text = { Text("This deletes the watch profile from your local Watch Vault.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            onDeleteWatch(target.id)
+                            pendingDeleteWatchId = null
+                        },
+                    ) {
+                        Text("Delete")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDeleteWatchId = null }) {
+                        Text("Cancel")
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -287,18 +290,21 @@ private fun AddWatchDialog(
     onDismiss: () -> Unit,
     onConfirm: (WatchDraft) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var brand by remember { mutableStateOf("") }
-    var caliber by remember { mutableStateOf("NH35A") }
-    var bphText by remember { mutableStateOf("21600") }
-    var liftText by remember { mutableStateOf("53") }
-    var serviceDate by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var brand by rememberSaveable { mutableStateOf("") }
+    var caliber by rememberSaveable { mutableStateOf("NH35A") }
+    var bphText by rememberSaveable { mutableStateOf("21600") }
+    var liftText by rememberSaveable { mutableStateOf("53") }
+    var serviceDate by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Watch to Vault") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },

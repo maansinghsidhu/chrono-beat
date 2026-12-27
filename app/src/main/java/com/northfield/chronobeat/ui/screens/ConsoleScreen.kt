@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -363,6 +364,7 @@ private fun MetricHudStrip(frame: TimegrapherFrame, liftAngleDeg: Double) {
             value = "$rateValue s/d",
             highlight = true,
             modifier = Modifier
+                .widthIn(min = 104.dp)
                 .weight(1f, fill = true)
                 .testTag("hud_rate_value"),
         )
@@ -371,6 +373,7 @@ private fun MetricHudStrip(frame: TimegrapherFrame, liftAngleDeg: Double) {
             value = "$beatErrValue ms",
             highlight = false,
             modifier = Modifier
+                .widthIn(min = 104.dp)
                 .weight(1f, fill = true)
                 .testTag("hud_beat_error_value"),
         )
@@ -379,6 +382,7 @@ private fun MetricHudStrip(frame: TimegrapherFrame, liftAngleDeg: Double) {
             value = ampValue,
             highlight = false,
             modifier = Modifier
+                .widthIn(min = 104.dp)
                 .weight(1f, fill = true)
                 .testTag("hud_amplitude_value"),
         )
@@ -414,7 +418,7 @@ private fun HudTile(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -422,6 +426,7 @@ private fun HudTile(
                 style = MaterialTheme.typography.titleMedium,
                 color = fg,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
