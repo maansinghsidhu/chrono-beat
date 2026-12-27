@@ -116,7 +116,8 @@ class TimegrapherAnalyzer(
         val anchor = anchorTimestampSec ?: impulses.first().timestampSec.also { anchorTimestampSec = it }
         for (imp in newImpulses) {
             val beatIndex = round((imp.timestampSec - anchor) / nominalBeatSec).toLong()
-            val phaseOffsetMs = ((imp.timestampSec - anchor) - beatIndex * nominalBeatSec) * 1000.0
+            // Positive phaseOffsetMs when watch beat arrives ahead of nominal reference (fast watch = + s/day)
+            val phaseOffsetMs = (beatIndex * nominalBeatSec - (imp.timestampSec - anchor)) * 1000.0
             if (abs(phaseOffsetMs) > nominalBeatSec * 450.0) continue
             val isTick = (beatIndex and 1L) == 0L
             if (dots.size >= MAX_TRACE_DOTS) dots.removeFirst()

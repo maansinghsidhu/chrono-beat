@@ -101,7 +101,7 @@ class PlayBillingEntitlementRepository(
     private val prefsRepo: BenchPreferencesRepository,
 ) : EntitlementRepository, PurchasesUpdatedListener {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(EntitlementUiState())
     override val state: StateFlow<EntitlementUiState> = _state.asStateFlow()
 
@@ -159,20 +159,20 @@ class PlayBillingEntitlementRepository(
     }
 
     override fun setDebugProPreview(enabled: Boolean) {
+        _state.update { current ->
+            val effectiveTier = if (current.activePlayEntitlement || enabled) AppTier.PRO else AppTier.FREE
+            current.copy(
+                debugProOverride = enabled,
+                tier = effectiveTier,
+                statusMessage = if (enabled) {
+                    "Pro Preview enabled for offline verification."
+                } else {
+                    "Switched back to Free tier preview."
+                },
+            )
+        }
         scope.launch {
             prefsRepo.setDebugProOverride(enabled)
-            _state.update { current ->
-                val effectiveTier = if (current.activePlayEntitlement || enabled) AppTier.PRO else AppTier.FREE
-                current.copy(
-                    debugProOverride = enabled,
-                    tier = effectiveTier,
-                    statusMessage = if (enabled) {
-                        "Pro Preview enabled for offline verification."
-                    } else {
-                        "Switched back to Free tier preview."
-                    },
-                )
-            }
         }
     }
 

@@ -8,8 +8,9 @@ import com.northfield.chronobeat.data.local.BenchPreferencesRepository
 import com.northfield.chronobeat.data.remote.FirebaseSyncAndAiRepository
 import com.northfield.chronobeat.data.remote.MeasuredTelemetry
 import com.northfield.chronobeat.domain.model.AppTier
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,11 +34,15 @@ class BillingAndAiFallbackUnitTest {
         assertEquals(AppTier.FREE, repo.state.value.tier)
 
         repo.setDebugProPreview(true)
-        delay(80)
+        withTimeout(3_000) {
+            repo.state.first { it.tier == AppTier.PRO }
+        }
         assertEquals(AppTier.PRO, repo.state.value.tier)
 
         repo.setDebugProPreview(false)
-        delay(80)
+        withTimeout(3_000) {
+            repo.state.first { it.tier == AppTier.FREE }
+        }
         assertEquals(AppTier.FREE, repo.state.value.tier)
     }
 

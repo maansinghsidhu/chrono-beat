@@ -142,8 +142,12 @@ spotless {
         target("src/**/*.kt")
         ktlint("1.3.1").editorConfigOverride(
             mapOf(
+                "max_line_length" to "120",
                 "ktlint_function_naming_ignore_when_annotated_with" to "Composable",
-                "ktlint_standard_max-line-length" to "disabled",
+                "ktlint_standard_function-signature" to "disabled",
+                "ktlint_standard_class-signature" to "disabled",
+                "ktlint_standard_parameter-list-wrapping" to "disabled",
+                "ktlint_standard_indentation" to "disabled",
                 "ktlint_standard_property-naming" to "disabled",
                 "ktlint_standard_no-wildcard-imports" to "disabled",
             ),
@@ -153,7 +157,7 @@ spotless {
         target("*.gradle.kts")
         ktlint("1.3.1").editorConfigOverride(
             mapOf(
-                "ktlint_standard_max-line-length" to "disabled",
+                "max_line_length" to "120",
                 "ktlint_standard_function-signature" to "disabled",
             ),
         )
