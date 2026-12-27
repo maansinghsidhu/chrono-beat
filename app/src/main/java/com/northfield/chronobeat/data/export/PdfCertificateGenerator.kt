@@ -134,8 +134,9 @@ object PdfCertificateGenerator {
         val beatText = "${"%.1f".format(Locale.US, session.maxBeatErrorMs)} ms"
 
         canvas.drawText(verdict, 48f, 246f, verdictPaint)
+        val meanAmp = session.meanAmplitudeDeg.toInt()
         canvas.drawText("Mean Rate: $rateText   |   Positional Delta: $deltaText", 48f, 272f, bodyPaint)
-        canvas.drawText("Max Beat Error: $beatText   |   Mean Amplitude: ${session.meanAmplitudeDeg.toInt()} deg", 48f, 292f, bodyPaint)
+        canvas.drawText("Max Beat Error: $beatText   |   Mean Amplitude: $meanAmp deg", 48f, 292f, bodyPaint)
         canvas.drawLine(48f, 314f, 547f, 314f, dividerPaint)
 
         canvas.drawText("POSITION", 48f, 340f, accentPaint)

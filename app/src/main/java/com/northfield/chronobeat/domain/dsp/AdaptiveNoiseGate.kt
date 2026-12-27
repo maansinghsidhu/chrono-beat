@@ -63,43 +63,12 @@ class AdaptiveNoiseGate(
 
         val estimatedFloor = estimateTrimmedFloor(absEnvelope)
         runningNoiseFloor = (runningNoiseFloor * 0.85f + estimatedFloor * 0.15f).coerceIn(0.002f, 0.5f)
-        val effectiveGate = max(clampedSensitivity * 0.45f, runningNoiseFloor * (2.2f + clampedSensitivity * 3.0f))
+        val effectiveGate = max(
+            clampedSensitivity * 0.45f,
+            runningNoiseFloor * (2.2f + clampedSensitivity * 3.0f),
+        )
 
-        val refractorySamples = (sampleRateHz * REFRACTORY_MS / 1000.0).toLong()
-        val packetLookaheadSamples = (sampleRateHz * PACKET_WINDOW_MS / 1000.0).toInt()
-        val impulses = mutableListOf<EscapementImpulse>()
-
-        var idx = 0
-        while (idx < absEnvelope.size) {
-            val sampleVal = absEnvelope[idx]
-            val globalIdx = totalSamplesProcessed + idx
-            if (sampleVal >= effectiveGate && globalIdx - lastImpulseSampleIndex >= refractorySamples) {
-                val windowEnd = (idx + packetLookaheadSamples).coerceAtMost(absEnvelope.size)
-                var localPeak = sampleVal
-                var localPeakIdx = idx
-                for (j in idx until windowEnd) {
-                    if (absEnvelope[j] > localPeak) {
-                        localPeak = absEnvelope[j]
-                        localPeakIdx = j
-                    }
-                }
-                val packetMs = measurePacketDurationMs(absEnvelope, idx, windowEnd, localPeak)
-                val peakGlobalIdx = totalSamplesProcessed + localPeakIdx
-                lastImpulseSampleIndex = peakGlobalIdx
-                impulses.add(
-                    EscapementImpulse(
-                        timestampSec = peakGlobalIdx.toDouble() / sampleRateHz.toDouble(),
-                        peakAmplitude = localPeak,
-                        packetDurationMs = packetMs,
-                        snrRatio = (localPeak / max(runningNoiseFloor, 0.002f)).coerceIn(1f, 50f),
-                    ),
-                )
-                idx = windowEnd
-            } else {
-                idx++
-            }
-        }
-
+        val impulses = scanImpulses(absEnvelope, effectiveGate)
         totalSamplesProcessed += filteredSamples.size
         val waveform = downsampleWaveform(filteredSamples, gainMultiplier, WAVEFORM_POINTS)
         return NoiseGateBatch(
@@ -108,6 +77,57 @@ class AdaptiveNoiseGate(
             peakEnvelopeNorm = peakVal,
             downsampledWaveform = waveform,
         )
+    }
+
+    private fun scanImpulses(
+        absEnvelope: FloatArray,
+        effectiveGate: Float,
+    ): List<EscapementImpulse> {
+        val refractorySamples = (sampleRateHz * REFRACTORY_MS / 1000.0).toLong()
+        val packetLookaheadSamples = (sampleRateHz * PACKET_WINDOW_MS / 1000.0).toInt()
+        val impulses = mutableListOf<EscapementImpulse>()
+
+        var idx = 0
+        while (idx < absEnvelope.size) {
+            val sampleVal = absEnvelope[idx]
+            val globalIdx = totalSamplesProcessed + idx
+            val pastRefractory = globalIdx - lastImpulseSampleIndex >= refractorySamples
+            if (sampleVal < effectiveGate || !pastRefractory) {
+                idx++
+                continue
+            }
+            val windowEnd = (idx + packetLookaheadSamples).coerceAtMost(absEnvelope.size)
+            val (localPeakIdx, localPeak) = findLocalPeak(absEnvelope, idx, windowEnd)
+            val packetMs = measurePacketDurationMs(absEnvelope, idx, windowEnd, localPeak)
+            val peakGlobalIdx = totalSamplesProcessed + localPeakIdx
+            lastImpulseSampleIndex = peakGlobalIdx
+            impulses.add(
+                EscapementImpulse(
+                    timestampSec = peakGlobalIdx.toDouble() / sampleRateHz.toDouble(),
+                    peakAmplitude = localPeak,
+                    packetDurationMs = packetMs,
+                    snrRatio = (localPeak / max(runningNoiseFloor, 0.002f)).coerceIn(1f, 50f),
+                ),
+            )
+            idx = windowEnd
+        }
+        return impulses
+    }
+
+    private fun findLocalPeak(
+        envelope: FloatArray,
+        startIdx: Int,
+        endIdx: Int,
+    ): Pair<Int, Float> {
+        var bestVal = envelope[startIdx]
+        var bestIdx = startIdx
+        for (j in startIdx until endIdx) {
+            if (envelope[j] > bestVal) {
+                bestVal = envelope[j]
+                bestIdx = j
+            }
+        }
+        return bestIdx to bestVal
     }
 
     private fun estimateTrimmedFloor(absEnvelope: FloatArray): Float {

@@ -24,6 +24,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.util.Locale
 
 @Serializable
 private data class GeminiCaliberJson(
@@ -33,6 +34,13 @@ private data class GeminiCaliberJson(
     val coscToleranceText: String = "-4/+6 s/d",
     val regulationAdvice: String = "",
     val confidenceLabel: String = "Medium",
+)
+
+data class MeasuredTelemetry(
+    val rateSecPerDay: Double,
+    val beatErrorMs: Double,
+    val amplitudeDeg: Double,
+    val bph: Int,
 )
 
 data class CloudAuthUiState(
@@ -80,7 +88,7 @@ class FirebaseSyncAndAiRepository(private val context: Context) {
 
     private fun tenantAuth(): FirebaseAuth? = runCatching {
         FirebaseAuth.getInstance().apply {
-            tenantId = BuildConfig.FIREBASE_TENANT_ID
+            setTenantId(BuildConfig.FIREBASE_TENANT_ID)
         }
     }.getOrNull()
 
@@ -101,11 +109,7 @@ class FirebaseSyncAndAiRepository(private val context: Context) {
                     "string",
                     context.packageName,
                 )
-                val serverClientId = if (webClientResId != 0) {
-                    context.getString(webClientResId)
-                } else {
-                    ""
-                }
+                val serverClientId = if (webClientResId != 0) context.getString(webClientResId) else ""
                 require(serverClientId.isNotBlank()) {
                     "Google Web OAuth Client ID is not configured yet for Credential Manager."
                 }
@@ -114,15 +118,12 @@ class FirebaseSyncAndAiRepository(private val context: Context) {
                     .setFilterByAuthorizedAccounts(false)
                     .setServerClientId(serverClientId)
                     .build()
-
                 val request = GetCredentialRequest.Builder()
                     .addCredentialOption(googleIdOption)
                     .build()
-
-                val credentialManager = CredentialManager.create(activityContext)
-                val result = credentialManager.getCredential(activityContext, request)
-                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
-                val firebaseCred = GoogleAuthProvider.getCredential(googleIdTokenCredential.idToken, null)
+                val result = CredentialManager.create(activityContext).getCredential(activityContext, request)
+                val tokenCred = GoogleIdTokenCredential.createFrom(result.credential.data)
+                val firebaseCred = GoogleAuthProvider.getCredential(tokenCred.idToken, null)
                 auth.signInWithCredential(firebaseCred).await()
                 currentAuthState().copy(statusMessage = "Signed in to ChronoBeat Cloud Bench.")
             }
@@ -204,46 +205,27 @@ class FirebaseSyncAndAiRepository(private val context: Context) {
     suspend fun analyzeCaliberAndTriage(
         queryText: String,
         photoBitmap: Bitmap?,
-        measuredRateSecDay: Double,
-        measuredBeatErrorMs: Double,
-        measuredAmplitudeDeg: Double,
-        measuredBph: Int,
+        telemetry: MeasuredTelemetry,
     ): AiCaliberDiagnosis = withContext(Dispatchers.IO) {
         if (isFirebaseInitialized()) {
             val liveResult = runCatching {
                 val model = Firebase.ai(backend = GenerativeBackend.googleAI())
                     .generativeModel(modelName = "gemini-2.5-flash")
-                val prompt = buildString {
-                    appendLine("You are a master Swiss watchmaker and horological timegrapher analyst.")
-                    appendLine("Identify the watch caliber and provide regulation vs. service triage.")
-                    appendLine("User description/reference: ${queryText.ifBlank { "Mechanical watch photo attached" }}")
-                    appendLine(
-                        "Live timegrapher metrics: $measuredBph BPH, rate=${"%.1f".format(measuredRateSecDay)} s/d, " +
-                            "beatError=${"%.1f".format(measuredBeatErrorMs)} ms, amplitude=${measuredAmplitudeDeg.toInt()} deg.",
-                    )
-                    appendLine(
-                        "Reply ONLY with valid JSON matching: " +
-                            "{\"caliberGuess\":\"...\",\"probableBph\":28800," +
-                            "\"recommendedLiftAngleDeg\":52.0,\"coscToleranceText\":\"...\"," +
-                            "\"regulationAdvice\":\"...\",\"confidenceLabel\":\"High|Medium|Low\"}",
-                    )
-                }
+                val prompt = buildGeminiPrompt(queryText, telemetry)
                 val response = model.generateContent(
                     content {
                         if (photoBitmap != null) image(photoBitmap)
                         text(prompt)
                     },
                 )
-                val raw = response.text.orEmpty()
-                val cleanedJson = extractJsonObject(raw)
-                val parsed = json.decodeFromString<GeminiCaliberJson>(cleanedJson)
+                val parsed = json.decodeFromString<GeminiCaliberJson>(extractJsonObject(response.text.orEmpty()))
                 AiCaliberDiagnosis(
-                    caliberGuess = parsed.caliberGuess.ifBlank { "Mechanical Caliber ($measuredBph BPH)" },
-                    probableBph = parsed.probableBph.takeIf { it in 14400..36000 } ?: measuredBph,
+                    caliberGuess = parsed.caliberGuess.ifBlank { "Mechanical Caliber (${telemetry.bph} BPH)" },
+                    probableBph = parsed.probableBph.takeIf { it in 14400..36000 } ?: telemetry.bph,
                     recommendedLiftAngleDeg = parsed.recommendedLiftAngleDeg.coerceIn(30.0, 68.0),
                     coscToleranceText = parsed.coscToleranceText.ifBlank { "-4 to +6 s/day (COSC)" },
                     regulationAdvice = parsed.regulationAdvice.ifBlank {
-                        buildDeterministicAdvice(measuredRateSecDay, measuredBeatErrorMs, measuredAmplitudeDeg)
+                        buildDeterministicAdvice(telemetry)
                     },
                     confidenceLabel = parsed.confidenceLabel.ifBlank { "High" },
                     isLiveGemini = true,
@@ -254,13 +236,24 @@ class FirebaseSyncAndAiRepository(private val context: Context) {
             if (liveResult != null) return@withContext liveResult
         }
 
-        offlineReferenceFallback(
-            queryText = queryText,
-            measuredRateSecDay = measuredRateSecDay,
-            measuredBeatErrorMs = measuredBeatErrorMs,
-            measuredAmplitudeDeg = measuredAmplitudeDeg,
-            measuredBph = measuredBph,
-        )
+        offlineReferenceFallback(queryText, telemetry)
+    }
+
+    private fun buildGeminiPrompt(queryText: String, telemetry: MeasuredTelemetry): String {
+        val rateStr = "%.1f".format(Locale.US, telemetry.rateSecPerDay)
+        val beatStr = "%.1f".format(Locale.US, telemetry.beatErrorMs)
+        val ampStr = telemetry.amplitudeDeg.toInt()
+        return buildString {
+            appendLine("You are a master Swiss watchmaker and horological timegrapher analyst.")
+            appendLine("Identify the watch caliber and provide regulation vs. service triage.")
+            appendLine("Reference: ${queryText.ifBlank { "Mechanical watch photo attached" }}")
+            appendLine("Telemetry: ${telemetry.bph} BPH, rate=$rateStr s/d, beatError=$beatStr ms, amp=$ampStr deg.")
+            appendLine(
+                "Reply ONLY with JSON: {\"caliberGuess\":\"...\",\"probableBph\":28800," +
+                    "\"recommendedLiftAngleDeg\":52.0,\"coscToleranceText\":\"...\"," +
+                    "\"regulationAdvice\":\"...\",\"confidenceLabel\":\"High|Medium|Low\"}",
+            )
+        }
     }
 
     private fun extractJsonObject(raw: String): String {
@@ -271,17 +264,14 @@ class FirebaseSyncAndAiRepository(private val context: Context) {
 
     private fun offlineReferenceFallback(
         queryText: String,
-        measuredRateSecDay: Double,
-        measuredBeatErrorMs: Double,
-        measuredAmplitudeDeg: Double,
-        measuredBph: Int,
+        telemetry: MeasuredTelemetry,
     ): AiCaliberDiagnosis {
         val lowered = queryText.lowercase()
         val matched = CaliberCatalog.presets.firstOrNull { preset ->
             lowered.contains(preset.id.replace("_", " ")) ||
                 lowered.contains(preset.name.lowercase().substringBefore(" ")) ||
                 lowered.contains(preset.manufacturer.lowercase().substringBefore(" "))
-        } ?: CaliberCatalog.presets.firstOrNull { it.bph == measuredBph } ?: CaliberCatalog.presets.first()
+        } ?: CaliberCatalog.presets.firstOrNull { it.bph == telemetry.bph } ?: CaliberCatalog.presets.first()
 
         return AiCaliberDiagnosis(
             caliberGuess = "${matched.manufacturer} ${matched.name}",
@@ -289,37 +279,36 @@ class FirebaseSyncAndAiRepository(private val context: Context) {
             recommendedLiftAngleDeg = matched.liftAngleDeg,
             coscToleranceText = "${matched.minExpectedRateSecPerDay.toInt()} to " +
                 "+${matched.maxExpectedRateSecPerDay.toInt()} s/day",
-            regulationAdvice = buildDeterministicAdvice(
-                measuredRateSecDay,
-                measuredBeatErrorMs,
-                measuredAmplitudeDeg,
-            ),
+            regulationAdvice = buildDeterministicAdvice(telemetry),
             confidenceLabel = if (queryText.isBlank()) "Offline BPH Match" else "Offline Reference Match",
             isLiveGemini = false,
             analyzedAtMs = System.currentTimeMillis(),
         )
     }
 
-    private fun buildDeterministicAdvice(
-        rateSecDay: Double,
-        beatErrorMs: Double,
-        amplitudeDeg: Double,
-    ): String = buildString {
+    private fun buildDeterministicAdvice(telemetry: MeasuredTelemetry): String = buildString {
+        val rate = telemetry.rateSecPerDay
+        val rateFmt = "%.1f".format(Locale.US, rate)
+        val beatFmt = "%.1f".format(Locale.US, telemetry.beatErrorMs)
         when {
-            rateSecDay > 35.0 -> append("High positive rate (+${"%.1f".format(rateSecDay)} s/d): check for hairspring magnetization before regulating. ")
-            rateSecDay < -25.0 -> append("Significant loss (${"%.1f".format(rateSecDay)} s/d): inspect mainspring torque and service history. ")
-            rateSecDay in -4.0..6.0 -> append("Rate within COSC chronometer window (-4/+6 s/d). ")
-            else -> append("Moderate rate offset (${"%.1f".format(rateSecDay)} s/d): minor regulator index adjustment recommended. ")
+            rate > 35.0 ->
+                append("High positive rate (+$rateFmt s/d): check hairspring magnetization before regulating. ")
+            rate < -25.0 ->
+                append("Significant loss ($rateFmt s/d): inspect mainspring torque and service history. ")
+            rate in -4.0..6.0 ->
+                append("Rate within COSC chronometer window (-4/+6 s/d). ")
+            else ->
+                append("Moderate offset ($rateFmt s/d): minor regulator index adjustment recommended. ")
         }
-        if (beatErrorMs > 0.8) {
-            append("Beat error (${"%.1f".format(beatErrorMs)} ms) exceeds 0.8 ms — adjust movable stud carrier. ")
+        if (telemetry.beatErrorMs > 0.8) {
+            append("Beat error ($beatFmt ms) exceeds 0.8 ms — adjust movable stud carrier. ")
         } else {
-            append("Beat error healthy (${"%.1f".format(beatErrorMs)} ms). ")
+            append("Beat error healthy ($beatFmt ms). ")
         }
-        if (amplitudeDeg in 120.0..220.0) {
-            append("Low amplitude (${amplitudeDeg.toInt()}°): verify lift angle setting or schedule escapement lubrication.")
+        if (telemetry.amplitudeDeg in 120.0..220.0) {
+            append("Low amplitude (${telemetry.amplitudeDeg.toInt()}°): verify lift angle or service escapement.")
         } else {
-            append("Balance amplitude strong (${amplitudeDeg.toInt()}°).")
+            append("Balance amplitude strong (${telemetry.amplitudeDeg.toInt()}°).")
         }
     }
 }

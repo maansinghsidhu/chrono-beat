@@ -7,6 +7,14 @@ import kotlin.math.abs
 import kotlin.math.round
 import kotlin.math.sin
 
+/** Configuration parameters supplied to [TimegrapherAnalyzer] per audio buffer. */
+data class AnalyzerConfig(
+    val liftAngleDeg: Double = 52.0,
+    val noiseGateThreshold: Float = 0.30f,
+    val gainMultiplier: Float = 1.0f,
+    val manualBphOverride: Int? = null,
+)
+
 /**
  * Real-time mechanical watch timegrapher DSP engine.
  * Combines 2-14 kHz bandpass filtering, adaptive SNR impulse extraction,
@@ -44,90 +52,46 @@ class TimegrapherAnalyzer(
     fun processPcm16Buffer(
         samples: ShortArray,
         sampleCount: Int = samples.size,
-        liftAngleDeg: Double = 52.0,
-        noiseGateThreshold: Float = 0.30f,
-        gainMultiplier: Float = 1.0f,
-        manualBphOverride: Int? = null,
+        config: AnalyzerConfig = AnalyzerConfig(),
     ): TimegrapherFrame {
         val filtered = bandpassFilter.processPcm16(samples, sampleCount)
-        return analyzeFiltered(
-            filtered = filtered,
-            liftAngleDeg = liftAngleDeg,
-            noiseGateThreshold = noiseGateThreshold,
-            gainMultiplier = gainMultiplier,
-            manualBphOverride = manualBphOverride,
-        )
+        return analyzeFiltered(filtered, config)
     }
 
     fun processFloatBuffer(
         samples: FloatArray,
         sampleCount: Int = samples.size,
-        liftAngleDeg: Double = 52.0,
-        noiseGateThreshold: Float = 0.30f,
-        gainMultiplier: Float = 1.0f,
-        manualBphOverride: Int? = null,
+        config: AnalyzerConfig = AnalyzerConfig(),
     ): TimegrapherFrame {
         val filtered = bandpassFilter.processFloat(samples, sampleCount)
-        return analyzeFiltered(
-            filtered = filtered,
-            liftAngleDeg = liftAngleDeg,
-            noiseGateThreshold = noiseGateThreshold,
-            gainMultiplier = gainMultiplier,
-            manualBphOverride = manualBphOverride,
-        )
+        return analyzeFiltered(filtered, config)
     }
 
     private fun analyzeFiltered(
         filtered: FloatArray,
-        liftAngleDeg: Double,
-        noiseGateThreshold: Float,
-        gainMultiplier: Float,
-        manualBphOverride: Int?,
+        config: AnalyzerConfig,
     ): TimegrapherFrame {
         totalElapsedSec += filtered.size.toDouble() / sampleRateHz.toDouble()
-        val batch = noiseGate.processBuffer(filtered, noiseGateThreshold, gainMultiplier)
+        val batch = noiseGate.processBuffer(filtered, config.noiseGateThreshold, config.gainMultiplier)
 
         for (imp in batch.impulses) {
             if (impulses.size >= MAX_HISTORY_IMPULSES) impulses.removeFirst()
             impulses.addLast(imp)
         }
 
-        val timestamps = impulses.map { it.timestampSec }
-        val detection = bphDetector.detect(timestamps, fallbackBph = manualBphOverride ?: lastDetectedBph)
+        val detection = bphDetector.detect(
+            impulseTimestampsSec = impulses.map { it.timestampSec },
+            fallbackBph = config.manualBphOverride ?: lastDetectedBph,
+        )
         if (detection.confidencePct >= 45) {
             lastDetectedBph = detection.detectedBph
         }
-        val activeBph = manualBphOverride ?: lastDetectedBph
-        val nominalBeatSec = 3600.0 / activeBph.toDouble()
+        val activeBph = config.manualBphOverride ?: lastDetectedBph
+        appendTraceDots(batch.impulses, activeBph)
 
-        if (batch.impulses.isNotEmpty() && impulses.size >= 2) {
-            val anchor = anchorTimestampSec ?: impulses.first().timestampSec.also { anchorTimestampSec = it }
-            for (imp in batch.impulses) {
-                val beatIndex = round((imp.timestampSec - anchor) / nominalBeatSec).toLong()
-                val phaseOffsetMs = ((imp.timestampSec - anchor) - beatIndex * nominalBeatSec) * 1000.0
-                if (abs(phaseOffsetMs) <= nominalBeatSec * 450.0) {
-                    val isTick = (beatIndex and 1L) == 0L
-                    if (dots.size >= MAX_TRACE_DOTS) dots.removeFirst()
-                    dots.addLast(
-                        TimegrapherDot(
-                            elapsedSec = imp.timestampSec - anchor,
-                            phaseOffsetMs = phaseOffsetMs,
-                            isTick = isTick,
-                            confidence = (imp.snrRatio / 10f).coerceIn(0.2f, 1.0f),
-                        ),
-                    )
-                }
-            }
-        }
-
-        val computed = computeMetrics(activeBph, liftAngleDeg)
+        val computed = computeMetrics(activeBph, config.liftAngleDeg)
         val locked = impulses.size >= 6 && detection.confidencePct >= 40
-        val avgSnr = if (impulses.isEmpty()) 0.0 else impulses.takeLast(12).map { it.snrRatio.toDouble() }.average()
-        val qualityPct = if (!locked) {
-            (impulses.size * 10).coerceAtMost(45)
-        } else {
-            ((detection.confidencePct * 0.65) + (avgSnr.coerceAtMost(12.0) / 12.0 * 35.0)).toInt().coerceIn(0, 100)
-        }
+        val qualityPct = computeSignalQuality(locked, detection.confidencePct)
 
         return TimegrapherFrame(
             rateSecPerDay = computed.rateSecPerDay,
@@ -144,6 +108,34 @@ class TimegrapherAnalyzer(
             elapsedSec = totalElapsedSec,
             isSignalLocked = locked,
         )
+    }
+
+    private fun appendTraceDots(newImpulses: List<EscapementImpulse>, activeBph: Int) {
+        if (newImpulses.isEmpty() || impulses.size < 2) return
+        val nominalBeatSec = 3600.0 / activeBph.toDouble()
+        val anchor = anchorTimestampSec ?: impulses.first().timestampSec.also { anchorTimestampSec = it }
+        for (imp in newImpulses) {
+            val beatIndex = round((imp.timestampSec - anchor) / nominalBeatSec).toLong()
+            val phaseOffsetMs = ((imp.timestampSec - anchor) - beatIndex * nominalBeatSec) * 1000.0
+            if (abs(phaseOffsetMs) > nominalBeatSec * 450.0) continue
+            val isTick = (beatIndex and 1L) == 0L
+            if (dots.size >= MAX_TRACE_DOTS) dots.removeFirst()
+            dots.addLast(
+                TimegrapherDot(
+                    elapsedSec = imp.timestampSec - anchor,
+                    phaseOffsetMs = phaseOffsetMs,
+                    isTick = isTick,
+                    confidence = (imp.snrRatio / 10f).coerceIn(0.2f, 1.0f),
+                ),
+            )
+        }
+    }
+
+    private fun computeSignalQuality(locked: Boolean, bphConfidence: Int): Int {
+        if (!locked) return (impulses.size * 10).coerceAtMost(45)
+        val avgSnr = impulses.takeLast(12).map { it.snrRatio.toDouble() }.average()
+        val snrContribution = (avgSnr.coerceAtMost(12.0) / 12.0) * 35.0
+        return ((bphConfidence * 0.65) + snrContribution).toInt().coerceIn(0, 100)
     }
 
     private fun computeMetrics(activeBph: Int, liftAngleDeg: Double): ComputedMetrics {
@@ -174,7 +166,11 @@ class TimegrapherAnalyzer(
         }
 
         smoothedRate = if (smoothedRate == 0.0) rawRate else smoothedRate * 0.72 + rawRate * 0.28
-        smoothedBeatError = if (smoothedBeatError == 0.0) rawBeatError else smoothedBeatError * 0.75 + rawBeatError * 0.25
+        smoothedBeatError = if (smoothedBeatError == 0.0) {
+            rawBeatError
+        } else {
+            smoothedBeatError * 0.75 + rawBeatError * 0.25
+        }
         smoothedAmplitude = if (smoothedAmplitude == 0.0) rawAmp else smoothedAmplitude * 0.78 + rawAmp * 0.22
 
         return ComputedMetrics(
@@ -210,9 +206,7 @@ class TimegrapherAnalyzer(
                 num += dx * dy
                 den += dx * dx
             }
-            if (den < 1e-6) return 0.0
-            val slopeMsPerSec = num / den
-            return (slopeMsPerSec / 1000.0) * 86400.0
+            return if (den < 1e-6) 0.0 else ((num / den) / 1000.0) * 86400.0
         }
 
         /**

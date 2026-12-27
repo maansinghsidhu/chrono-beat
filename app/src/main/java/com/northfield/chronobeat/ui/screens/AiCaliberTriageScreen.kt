@@ -85,7 +85,10 @@ fun AiCaliberTriageScreen(
                 title = { Text(stringResource(R.string.ai_triage_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("ai_back_btn")) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
                     }
                 },
             )
@@ -100,7 +103,8 @@ fun AiCaliberTriageScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Identify probable watch caliber, factory lift angle, COSC tolerance, and regulation vs. service triage using Firebase AI Logic (gemini-2.5-flash).",
+                text = "Identify probable watch caliber, factory lift angle, COSC tolerance, " +
+                    "and regulation triage using Firebase AI Logic (gemini-2.5-flash).",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

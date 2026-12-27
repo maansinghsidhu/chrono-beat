@@ -20,6 +20,7 @@ import com.northfield.chronobeat.data.local.mapToDomainWatches
 import com.northfield.chronobeat.data.local.toDomain
 import com.northfield.chronobeat.data.local.toEntity
 import com.northfield.chronobeat.data.remote.CloudAuthUiState
+import com.northfield.chronobeat.data.remote.MeasuredTelemetry
 import com.northfield.chronobeat.domain.dsp.CoscEvaluator
 import com.northfield.chronobeat.domain.export.BenchExportCodec
 import com.northfield.chronobeat.domain.model.AiCaliberDiagnosis
@@ -60,6 +61,18 @@ enum class ChronoBeatDestination {
     PRO_UPGRADE,
     SETTINGS,
 }
+
+data class WatchDraft(
+    val name: String,
+    val brand: String,
+    val referenceNumber: String = "",
+    val caliberName: String,
+    val bph: Int,
+    val liftAngleDeg: Double,
+    val serviceDate: String = "",
+    val notes: String = "",
+    val editingId: String? = null,
+)
 
 data class ChronoBeatUiState(
     val destination: ChronoBeatDestination = ChronoBeatDestination.CONSOLE,
@@ -333,7 +346,8 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.update {
                 it.copy(
                     selectedCaliber = preset,
-                    bannerMessage = "Caliber set: ${preset.name} (${preset.bph} BPH, ${preset.liftAngleDeg.toInt()}° lift)",
+                    bannerMessage = "Caliber: ${preset.name} (${preset.bph} BPH, " +
+                        "${preset.liftAngleDeg.toInt()}° lift)",
                 )
             }
         }
@@ -369,45 +383,39 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun saveWatchToVault(
-        name: String,
-        brand: String,
-        referenceNumber: String,
-        caliberName: String,
-        bph: Int,
-        liftAngleDeg: Double,
-        serviceDate: String,
-        notes: String,
-        editingId: String? = null,
-    ): Boolean {
-        val cleanName = name.trim()
+    fun saveWatchToVault(draft: WatchDraft): Boolean {
+        val cleanName = draft.name.trim()
+        val isPro = entitlement.value.tier == AppTier.PRO
+        val freeLimitHit = draft.editingId == null && !isPro && watches.value.size >= FREE_WATCH_LIMIT
         if (cleanName.isBlank()) {
             _uiState.update { it.copy(bannerMessage = "Enter a watch name before saving.") }
             return false
         }
-        val currentWatches = watches.value
-        val isPro = entitlement.value.tier == AppTier.PRO
-        if (editingId == null && !isPro && currentWatches.size >= FREE_WATCH_LIMIT) {
+        if (freeLimitHit) {
             _uiState.update {
                 it.copy(
                     destination = ChronoBeatDestination.PRO_UPGRADE,
-                    bannerMessage = "Free Vault supports up to $FREE_WATCH_LIMIT watches. Upgrade to Pro for unlimited.",
+                    bannerMessage = "Free Vault allows $FREE_WATCH_LIMIT watches. Upgrade to Pro for unlimited.",
                 )
             }
             return false
         }
+        persistWatchDraft(draft, cleanName)
+        return true
+    }
 
-        val id = editingId ?: UUID.randomUUID().toString()
+    private fun persistWatchDraft(draft: WatchDraft, cleanName: String) {
+        val id = draft.editingId ?: UUID.randomUUID().toString()
         val record = WatchRecord(
             id = id,
             name = cleanName,
-            brand = brand.trim(),
-            referenceNumber = referenceNumber.trim(),
-            caliberName = caliberName.trim().ifBlank { _uiState.value.selectedCaliber.name },
-            bph = bph.coerceIn(14400, 36000),
-            liftAngleDeg = liftAngleDeg.coerceIn(30.0, 68.0),
-            lastServiceDateText = serviceDate.trim(),
-            notes = notes.trim(),
+            brand = draft.brand.trim(),
+            referenceNumber = draft.referenceNumber.trim(),
+            caliberName = draft.caliberName.trim().ifBlank { _uiState.value.selectedCaliber.name },
+            bph = draft.bph.coerceIn(14400, 36000),
+            liftAngleDeg = draft.liftAngleDeg.coerceIn(30.0, 68.0),
+            lastServiceDateText = draft.serviceDate.trim(),
+            notes = draft.notes.trim(),
             updatedAtMs = System.currentTimeMillis(),
         )
         viewModelScope.launch {
@@ -416,7 +424,6 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
             prefsRepo.setCaliberAndLift(_uiState.value.selectedCaliber.id, record.liftAngleDeg, record.bph)
             _uiState.update { it.copy(bannerMessage = "Saved $cleanName to Watch Vault.") }
         }
-        return true
     }
 
     fun activateWatch(watch: WatchRecord) {
@@ -449,10 +456,12 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
             val diagnosis = firebaseRepo.analyzeCaliberAndTriage(
                 queryText = query,
                 photoBitmap = photoBitmap,
-                measuredRateSecDay = frame.rateSecPerDay,
-                measuredBeatErrorMs = frame.beatErrorMs,
-                measuredAmplitudeDeg = frame.amplitudeDeg.takeIf { it > 0 } ?: 275.0,
-                measuredBph = frame.activeBph,
+                telemetry = MeasuredTelemetry(
+                    rateSecPerDay = frame.rateSecPerDay,
+                    beatErrorMs = frame.beatErrorMs,
+                    amplitudeDeg = frame.amplitudeDeg.takeIf { it > 0 } ?: 275.0,
+                    bph = frame.activeBph,
+                ),
             )
             dao.insertAiTriage(
                 AiTriageEntity(
@@ -486,7 +495,8 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.update {
                 it.copy(
                     destination = ChronoBeatDestination.CONSOLE,
-                    bannerMessage = "Applied ${diagnosis.caliberGuess} (${diagnosis.recommendedLiftAngleDeg.toInt()}° lift).",
+                    bannerMessage = "Applied ${diagnosis.caliberGuess} " +
+                        "(${diagnosis.recommendedLiftAngleDeg.toInt()}° lift).",
                 )
             }
         }
@@ -539,7 +549,8 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 _uiState.update {
                     it.copy(
-                        bannerMessage = "Imported ${payload.watches.size} watches and ${payload.sessions.size} sessions.",
+                        bannerMessage = "Imported ${payload.watches.size} watches and " +
+                            "${payload.sessions.size} sessions.",
                     )
                 }
             }

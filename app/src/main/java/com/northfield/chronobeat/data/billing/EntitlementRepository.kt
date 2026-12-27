@@ -186,7 +186,7 @@ class PlayBillingEntitlementRepository(
             _state.update {
                 it.copy(
                     statusMessage = "Google Play Store catalog unavailable on this device. " +
-                        "Use Debug Pro Preview below for offline testing.",
+                        "Use Offline Pro Preview below for testing.",
                 )
             }
             return
@@ -224,7 +224,10 @@ class PlayBillingEntitlementRepository(
             }
             else -> {
                 _state.update {
-                    it.copy(statusMessage = "Billing status (${billingResult.responseCode}): ${billingResult.debugMessage}")
+                    it.copy(
+                        statusMessage = "Billing status (${billingResult.responseCode}): " +
+                            billingResult.debugMessage,
+                    )
                 }
             }
         }

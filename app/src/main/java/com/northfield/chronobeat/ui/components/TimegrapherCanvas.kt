@@ -47,6 +47,15 @@ import com.northfield.chronobeat.ui.theme.ThermalPaperLight
 import java.util.Locale
 import kotlin.math.abs
 
+private data class TimegrapherColors(
+    val grid: Color,
+    val zeroLine: Color,
+    val tick: Color,
+    val tock: Color,
+    val gate: Color,
+    val wave: Color,
+)
+
 /**
  * Signature Horological Instrument Canvas:
  * Upper zone renders the slanted dot-matrix thermal-paper timegrapher roll (tick in Brass, tock in Sapphire).
@@ -61,12 +70,14 @@ fun TimegrapherCanvas(
 ) {
     val isDark = isSystemInDarkTheme()
     val paperBg = if (isDark) ThermalPaperDark else ThermalPaperLight
-    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-    val zeroLineColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
-    val tickColor = if (isDark) Color(0xFFE0AF4A) else BrassAccent
-    val tockColor = if (isDark) Color(0xFF70C0D4) else SapphireAccent
-    val gateColor = MaterialTheme.colorScheme.error
-    val waveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+    val palette = TimegrapherColors(
+        grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+        zeroLine = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
+        tick = if (isDark) Color(0xFFE0AF4A) else BrassAccent,
+        tock = if (isDark) Color(0xFF70C0D4) else SapphireAccent,
+        gate = MaterialTheme.colorScheme.error,
+        wave = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+    )
     val haptics = LocalHapticFeedback.current
 
     Column(
@@ -120,24 +131,8 @@ fun TimegrapherCanvas(
                 val scopeTop = paperHeight + 8.dp.toPx()
                 val scopeHeight = size.height - scopeTop
 
-                drawThermalPaperRoll(
-                    paperHeight = paperHeight,
-                    frame = frame,
-                    gridColor = gridColor,
-                    zeroLineColor = zeroLineColor,
-                    tickColor = tickColor,
-                    tockColor = tockColor,
-                )
-
-                drawImpulseOscilloscope(
-                    topY = scopeTop,
-                    scopeHeight = scopeHeight,
-                    frame = frame,
-                    noiseGateThreshold = noiseGateThreshold,
-                    gridColor = gridColor,
-                    waveColor = waveColor,
-                    gateColor = gateColor,
-                )
+                drawThermalPaperRoll(paperHeight, frame, palette)
+                drawImpulseOscilloscope(scopeTop, scopeHeight, frame, noiseGateThreshold, palette)
             }
         }
 
@@ -195,16 +190,13 @@ fun TimegrapherCanvas(
 private fun DrawScope.drawThermalPaperRoll(
     paperHeight: Float,
     frame: TimegrapherFrame,
-    gridColor: Color,
-    zeroLineColor: Color,
-    tickColor: Color,
-    tockColor: Color,
+    colors: TimegrapherColors,
 ) {
     val rows = 4
     for (r in 0..rows) {
         val y = (paperHeight / rows) * r
         drawLine(
-            color = if (r == rows / 2) zeroLineColor else gridColor,
+            color = if (r == rows / 2) colors.zeroLine else colors.grid,
             start = Offset(0f, y),
             end = Offset(size.width, y),
             strokeWidth = if (r == rows / 2) 1.4f else 0.8f,
@@ -215,7 +207,7 @@ private fun DrawScope.drawThermalPaperRoll(
     for (c in 1 until cols) {
         val x = (size.width / cols) * c
         drawLine(
-            color = gridColor.copy(alpha = 0.4f),
+            color = colors.grid.copy(alpha = 0.4f),
             start = Offset(x, 0f),
             end = Offset(x, paperHeight),
             strokeWidth = 0.7f,
@@ -239,7 +231,7 @@ private fun DrawScope.drawThermalPaperRoll(
             .coerceIn(4.dp.toPx(), paperHeight - 4.dp.toPx())
 
         drawCircle(
-            color = (if (dot.isTick) tickColor else tockColor).copy(alpha = dot.confidence),
+            color = (if (dot.isTick) colors.tick else colors.tock).copy(alpha = dot.confidence),
             radius = 2.6.dp.toPx(),
             center = Offset(x, y),
         )
@@ -251,19 +243,17 @@ private fun DrawScope.drawImpulseOscilloscope(
     scopeHeight: Float,
     frame: TimegrapherFrame,
     noiseGateThreshold: Float,
-    gridColor: Color,
-    waveColor: Color,
-    gateColor: Color,
+    colors: TimegrapherColors,
 ) {
     val midY = topY + scopeHeight / 2f
     drawLine(
-        color = gridColor,
+        color = colors.grid,
         start = Offset(0f, topY),
         end = Offset(size.width, topY),
         strokeWidth = 1.2f,
     )
     drawLine(
-        color = gridColor.copy(alpha = 0.6f),
+        color = colors.grid.copy(alpha = 0.6f),
         start = Offset(0f, midY),
         end = Offset(size.width, midY),
         strokeWidth = 0.8f,
@@ -272,14 +262,14 @@ private fun DrawScope.drawImpulseOscilloscope(
     val gateOffset = (noiseGateThreshold.coerceIn(0.05f, 0.95f) * (scopeHeight * 0.45f))
     val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
     drawLine(
-        color = gateColor.copy(alpha = 0.85f),
+        color = colors.gate.copy(alpha = 0.85f),
         start = Offset(0f, midY - gateOffset),
         end = Offset(size.width, midY - gateOffset),
         strokeWidth = 1.5f,
         pathEffect = dash,
     )
     drawLine(
-        color = gateColor.copy(alpha = 0.55f),
+        color = colors.gate.copy(alpha = 0.55f),
         start = Offset(0f, midY + gateOffset),
         end = Offset(size.width, midY + gateOffset),
         strokeWidth = 1.2f,
@@ -298,7 +288,7 @@ private fun DrawScope.drawImpulseOscilloscope(
     }
     drawPath(
         path = path,
-        color = waveColor,
+        color = colors.wave,
         style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
     )
 }

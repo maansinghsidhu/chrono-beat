@@ -6,6 +6,17 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
+/** Configuration parameters for synthetic mechanical watch escapement generation. */
+data class SimulationConfig(
+    val frameSamples: Int = 2400,
+    val bph: Int = 28800,
+    val rateSecPerDay: Double = 2.4,
+    val beatErrorMs: Double = 0.2,
+    val liftAngleDeg: Double = 52.0,
+    val amplitudeDeg: Double = 285.0,
+    val ambientNoiseLevel: Float = 0.015f,
+)
+
 /**
  * Deterministic 48 kHz synthetic mechanical escapement audio generator for offline bench testing,
  * user demonstrations, and automated E2E verification without requiring physical watch hardware.
@@ -26,31 +37,24 @@ class BenchSignalSimulator(
      * Generates a 48 kHz PCM-16 frame containing realistic 3-part escapement impulses
      * (unlocking, pallet impulse, drop) with configurable rate drift, beat error, and amplitude.
      */
-    fun nextFramePcm16(
-        frameSamples: Int = 2400,
-        bph: Int = 28800,
-        rateSecPerDay: Double = 2.4,
-        beatErrorMs: Double = 0.2,
-        liftAngleDeg: Double = 52.0,
-        amplitudeDeg: Double = 285.0,
-        ambientNoiseLevel: Float = 0.015f,
-    ): ShortArray {
-        val out = ShortArray(frameSamples)
-        val nominalBeatSec = 3600.0 / bph.toDouble()
-        val rateFactor = 1.0 - (rateSecPerDay / 86400.0)
+    fun nextFramePcm16(config: SimulationConfig = SimulationConfig()): ShortArray {
+        val out = ShortArray(config.frameSamples)
+        val nominalBeatSec = 3600.0 / config.bph.toDouble()
+        val rateFactor = 1.0 - (config.rateSecPerDay / 86400.0)
         val actualBeatSec = nominalBeatSec * rateFactor
-        val beatErrorSec = beatErrorMs / 1000.0
+        val beatErrorSec = config.beatErrorMs / 1000.0
 
-        val fBalanceHz = bph.toDouble() / 7200.0
-        val ratio = ((liftAngleDeg / 2.0) / amplitudeDeg.coerceIn(120.0, 340.0)).coerceIn(0.05, 0.9)
+        val fBalanceHz = config.bph.toDouble() / 7200.0
+        val ratio = ((config.liftAngleDeg / 2.0) / config.amplitudeDeg.coerceIn(120.0, 340.0))
+            .coerceIn(0.05, 0.9)
         val targetPacketSec = kotlin.math.asin(ratio) / (PI * fBalanceHz)
         val packetSamples = (targetPacketSec * sampleRateHz).toInt().coerceIn(80, 650)
 
         val frameStartSample = sampleCursor
-        val frameEndSample = sampleCursor + frameSamples
+        val frameEndSample = sampleCursor + config.frameSamples
 
-        for (i in 0 until frameSamples) {
-            val noise = ((rng.nextFloat() * 2f - 1f) * ambientNoiseLevel)
+        for (i in 0 until config.frameSamples) {
+            val noise = ((rng.nextFloat() * 2f - 1f) * config.ambientNoiseLevel)
             out[i] = (noise * 32767f).toInt().coerceIn(-32767, 32767).toShort()
         }
 

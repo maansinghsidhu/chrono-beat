@@ -60,8 +60,9 @@ fun CoscWorkflowDeckPanel(
     onSaveSession: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val pos = uiState.activePosition
         Text(
-            text = "${uiState.activePosition.code} — ${uiState.activePosition.title} (${uiState.activePosition.subtitle})",
+            text = "${pos.code} — ${pos.title} (${pos.subtitle})",
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )

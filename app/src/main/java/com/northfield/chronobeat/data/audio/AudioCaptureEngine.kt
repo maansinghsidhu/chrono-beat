@@ -4,8 +4,10 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import com.northfield.chronobeat.domain.dsp.AnalyzerConfig
 import com.northfield.chronobeat.domain.dsp.BandpassFilter
 import com.northfield.chronobeat.domain.dsp.BenchSignalSimulator
+import com.northfield.chronobeat.domain.dsp.SimulationConfig
 import com.northfield.chronobeat.domain.dsp.TimegrapherAnalyzer
 import com.northfield.chronobeat.domain.model.MicGainProfile
 import com.northfield.chronobeat.domain.model.TimegrapherFrame
@@ -71,15 +73,7 @@ class AudioCaptureEngine {
                         val read = recorder.read(buffer, 0, buffer.size)
                         if (read > 0) {
                             val p = paramsProvider()
-                            val frame = analyzer.processPcm16Buffer(
-                                samples = buffer,
-                                sampleCount = read,
-                                liftAngleDeg = p.liftAngleDeg,
-                                noiseGateThreshold = p.noiseGateThreshold,
-                                gainMultiplier = p.micGainProfile.gainMultiplier,
-                                manualBphOverride = p.manualBphOverride,
-                            )
-                            emit(frame)
+                            emit(analyzer.processPcm16Buffer(buffer, read, p.toAnalyzerConfig()))
                         } else {
                             delay(20L)
                         }
@@ -95,26 +89,27 @@ class AudioCaptureEngine {
         while (currentCoroutineContext().isActive) {
             val p = paramsProvider()
             val simPcm = simulator.nextFramePcm16(
-                frameSamples = FRAME_SAMPLES,
-                bph = p.manualBphOverride ?: p.simTargetBph,
-                rateSecPerDay = p.simRateSecPerDay,
-                beatErrorMs = p.simBeatErrorMs,
-                liftAngleDeg = p.liftAngleDeg,
-                amplitudeDeg = p.simAmplitudeDeg,
-                ambientNoiseLevel = 0.014f,
+                SimulationConfig(
+                    frameSamples = FRAME_SAMPLES,
+                    bph = p.manualBphOverride ?: p.simTargetBph,
+                    rateSecPerDay = p.simRateSecPerDay,
+                    beatErrorMs = p.simBeatErrorMs,
+                    liftAngleDeg = p.liftAngleDeg,
+                    amplitudeDeg = p.simAmplitudeDeg,
+                    ambientNoiseLevel = 0.014f,
+                ),
             )
-            val frame = analyzer.processPcm16Buffer(
-                samples = simPcm,
-                sampleCount = simPcm.size,
-                liftAngleDeg = p.liftAngleDeg,
-                noiseGateThreshold = p.noiseGateThreshold,
-                gainMultiplier = p.micGainProfile.gainMultiplier,
-                manualBphOverride = p.manualBphOverride,
-            )
-            emit(frame)
+            emit(analyzer.processPcm16Buffer(simPcm, simPcm.size, p.toAnalyzerConfig()))
             delay(FRAME_CADENCE_MS)
         }
     }.flowOn(Dispatchers.Default)
+
+    private fun CaptureParams.toAnalyzerConfig(): AnalyzerConfig = AnalyzerConfig(
+        liftAngleDeg = liftAngleDeg,
+        noiseGateThreshold = noiseGateThreshold,
+        gainMultiplier = micGainProfile.gainMultiplier,
+        manualBphOverride = manualBphOverride,
+    )
 
     companion object {
         const val SAMPLE_RATE_HZ = BandpassFilter.DEFAULT_SAMPLE_RATE_HZ

@@ -1,8 +1,10 @@
 package com.northfield.chronobeat
 
+import com.northfield.chronobeat.domain.dsp.AnalyzerConfig
 import com.northfield.chronobeat.domain.dsp.BandpassFilter
 import com.northfield.chronobeat.domain.dsp.BenchSignalSimulator
 import com.northfield.chronobeat.domain.dsp.CoscEvaluator
+import com.northfield.chronobeat.domain.dsp.SimulationConfig
 import com.northfield.chronobeat.domain.dsp.TimegrapherAnalyzer
 import com.northfield.chronobeat.domain.model.PositionMeasurement
 import com.northfield.chronobeat.domain.model.WatchPosition
@@ -26,39 +28,38 @@ class TimegrapherDspUnitTest {
         filter.reset()
         val transientOut = filter.processFloat(transient).drop(1200).map { abs(it) }.average()
 
-        assertTrue("Expected 4.8 kHz signal ($transientOut) >> 90 Hz rumble ($rumbleOut)", transientOut > rumbleOut * 5.0)
+        assertTrue(
+            "Expected 4.8 kHz signal ($transientOut) >> 90 Hz rumble ($rumbleOut)",
+            transientOut > rumbleOut * 5.0,
+        )
     }
 
     @Test
     fun analyzerLocksBphRateAndBeatErrorOnSimulated28800Watch() {
         val simulator = BenchSignalSimulator(48000)
         val analyzer = TimegrapherAnalyzer(48000)
-
-        var lastFrame = analyzer.processPcm16Buffer(
-            samples = simulator.nextFramePcm16(2400, bph = 28800, rateSecPerDay = 4.5, beatErrorMs = 0.4, liftAngleDeg = 52.0),
+        val simConfig = SimulationConfig(
+            frameSamples = 2400,
+            bph = 28800,
+            rateSecPerDay = 4.5,
+            beatErrorMs = 0.4,
             liftAngleDeg = 52.0,
-            noiseGateThreshold = 0.25f,
+            amplitudeDeg = 285.0,
+            ambientNoiseLevel = 0.01f,
         )
+        val analyzerConfig = AnalyzerConfig(liftAngleDeg = 52.0, noiseGateThreshold = 0.25f)
+
+        var lastFrame = analyzer.processPcm16Buffer(simulator.nextFramePcm16(simConfig), config = analyzerConfig)
         repeat(90) {
-            val pcm = simulator.nextFramePcm16(
-                frameSamples = 2400,
-                bph = 28800,
-                rateSecPerDay = 4.5,
-                beatErrorMs = 0.4,
-                liftAngleDeg = 52.0,
-                amplitudeDeg = 285.0,
-                ambientNoiseLevel = 0.01f,
-            )
-            lastFrame = analyzer.processPcm16Buffer(
-                samples = pcm,
-                liftAngleDeg = 52.0,
-                noiseGateThreshold = 0.25f,
-            )
+            lastFrame = analyzer.processPcm16Buffer(simulator.nextFramePcm16(simConfig), config = analyzerConfig)
         }
 
         assertTrue("Expected signal lock after ~4.5s", lastFrame.isSignalLocked)
         assertEquals(28800, lastFrame.detectedBph)
-        assertTrue("Expected positive rate near +4.5 s/d, got ${lastFrame.rateSecPerDay}", lastFrame.rateSecPerDay in -3.0..12.0)
+        assertTrue(
+            "Expected positive rate near +4.5 s/d, got ${lastFrame.rateSecPerDay}",
+            lastFrame.rateSecPerDay in -3.0..12.0,
+        )
         assertTrue("Expected realistic beat error, got ${lastFrame.beatErrorMs}", lastFrame.beatErrorMs in 0.0..2.5)
         assertTrue("Expected valid amplitude, got ${lastFrame.amplitudeDeg}", lastFrame.amplitudeDeg in 140.0..340.0)
     }
@@ -67,13 +68,17 @@ class TimegrapherDspUnitTest {
     fun analyzerDetects21600BphNh35Caliber() {
         val simulator = BenchSignalSimulator(48000)
         val analyzer = TimegrapherAnalyzer(48000)
-        var lastFrame = analyzer.processPcm16Buffer(simulator.nextFramePcm16(2400, bph = 21600))
+        val simConfig = SimulationConfig(
+            frameSamples = 2400,
+            bph = 21600,
+            rateSecPerDay = -5.0,
+            beatErrorMs = 0.2,
+        )
+        val analyzerConfig = AnalyzerConfig(liftAngleDeg = 53.0, noiseGateThreshold = 0.25f)
+
+        var lastFrame = analyzer.processPcm16Buffer(simulator.nextFramePcm16(simConfig), config = analyzerConfig)
         repeat(80) {
-            lastFrame = analyzer.processPcm16Buffer(
-                samples = simulator.nextFramePcm16(2400, bph = 21600, rateSecPerDay = -5.0, beatErrorMs = 0.2),
-                liftAngleDeg = 53.0,
-                noiseGateThreshold = 0.25f,
-            )
+            lastFrame = analyzer.processPcm16Buffer(simulator.nextFramePcm16(simConfig), config = analyzerConfig)
         }
 
         assertTrue(lastFrame.isSignalLocked)

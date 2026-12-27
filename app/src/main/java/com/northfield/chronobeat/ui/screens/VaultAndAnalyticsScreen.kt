@@ -50,6 +50,7 @@ import com.northfield.chronobeat.domain.model.AppTier
 import com.northfield.chronobeat.domain.model.TimingSessionRecord
 import com.northfield.chronobeat.domain.model.WatchRecord
 import com.northfield.chronobeat.ui.viewmodel.ChronoBeatViewModel
+import com.northfield.chronobeat.ui.viewmodel.WatchDraft
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -60,16 +61,7 @@ fun VaultAndAnalyticsScreen(
     activeWatchId: String?,
     tier: AppTier,
     onBack: () -> Unit,
-    onSaveWatch: (
-        name: String,
-        brand: String,
-        reference: String,
-        caliber: String,
-        bph: Int,
-        liftAngle: Double,
-        serviceDate: String,
-        notes: String,
-    ) -> Boolean,
+    onSaveWatch: (WatchDraft) -> Boolean,
     onActivateWatch: (WatchRecord) -> Unit,
     onDeleteWatch: (String) -> Unit,
     onExportJsonBackup: () -> Unit,
@@ -87,7 +79,10 @@ fun VaultAndAnalyticsScreen(
                 title = { Text(stringResource(R.string.vault_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("vault_back_btn")) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
                     }
                 },
                 actions = {
@@ -163,9 +158,8 @@ fun VaultAndAnalyticsScreen(
     if (showAddDialog) {
         AddWatchDialog(
             onDismiss = { showAddDialog = false },
-            onConfirm = { name, brand, ref, cal, bph, lift, service, notes ->
-                val ok = onSaveWatch(name, brand, ref, cal, bph, lift, service, notes)
-                if (ok) showAddDialog = false
+            onConfirm = { draft ->
+                if (onSaveWatch(draft)) showAddDialog = false
             },
         )
     }
@@ -223,7 +217,8 @@ private fun WatchVaultCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(watch.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "${watch.brand.ifBlank { "Mechanical" }} · ${watch.caliberName} · ${watch.bph} BPH · ${watch.liftAngleDeg.toInt()}°",
+                        "${watch.brand.ifBlank { "Mechanical" }} · ${watch.caliberName} · " +
+                            "${watch.bph} BPH · ${watch.liftAngleDeg.toInt()}°",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -262,7 +257,8 @@ private fun DriftMatrixSection(
             Text("Positional Delta & Drift Analytics", style = MaterialTheme.typography.titleSmall)
             if (!isPro) {
                 Text(
-                    "Unlock historical multi-session rate drift trends and positional matrix comparison with ChronoBeat Pro.",
+                    "Unlock historical multi-session rate drift trends and positional matrix " +
+                        "comparison with ChronoBeat Pro.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -292,16 +288,7 @@ private fun DriftMatrixSection(
 @Composable
 private fun AddWatchDialog(
     onDismiss: () -> Unit,
-    onConfirm: (
-        name: String,
-        brand: String,
-        reference: String,
-        caliber: String,
-        bph: Int,
-        liftAngle: Double,
-        serviceDate: String,
-        notes: String,
-    ) -> Unit,
+    onConfirm: (WatchDraft) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
@@ -363,7 +350,16 @@ private fun AddWatchDialog(
                 onClick = {
                     val bph = bphText.toIntOrNull() ?: 21600
                     val lift = liftText.toDoubleOrNull() ?: 53.0
-                    onConfirm(name, brand, "", caliber, bph, lift, serviceDate, "")
+                    onConfirm(
+                        WatchDraft(
+                            name = name,
+                            brand = brand,
+                            caliberName = caliber,
+                            bph = bph,
+                            liftAngleDeg = lift,
+                            serviceDate = serviceDate,
+                        ),
+                    )
                 },
                 modifier = Modifier.testTag("confirm_add_watch_btn"),
             ) {

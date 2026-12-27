@@ -6,6 +6,7 @@ import com.northfield.chronobeat.data.billing.PlayBillingEntitlementRepository
 import com.northfield.chronobeat.data.billing.PlayBillingIds
 import com.northfield.chronobeat.data.local.BenchPreferencesRepository
 import com.northfield.chronobeat.data.remote.FirebaseSyncAndAiRepository
+import com.northfield.chronobeat.data.remote.MeasuredTelemetry
 import com.northfield.chronobeat.domain.model.AppTier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -48,10 +49,12 @@ class BillingAndAiFallbackUnitTest {
         val diagnosis = repo.analyzeCaliberAndTriage(
             queryText = "Omega 8800 Seamaster",
             photoBitmap = null,
-            measuredRateSecDay = 1.2,
-            measuredBeatErrorMs = 0.2,
-            measuredAmplitudeDeg = 280.0,
-            measuredBph = 25200,
+            telemetry = MeasuredTelemetry(
+                rateSecPerDay = 1.2,
+                beatErrorMs = 0.2,
+                amplitudeDeg = 280.0,
+                bph = 25200,
+            ),
         )
 
         assertFalse(diagnosis.isLiveGemini)

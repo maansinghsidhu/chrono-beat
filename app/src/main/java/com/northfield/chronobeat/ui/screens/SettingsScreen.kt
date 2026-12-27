@@ -61,7 +61,10 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back_btn")) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
                     }
                 },
             )
@@ -115,7 +118,8 @@ fun SettingsScreen(
                         text = if (cloudAuth.isSignedIn) {
                             "Signed in as ${cloudAuth.userEmail ?: cloudAuth.userDisplayName ?: cloudAuth.userUid}"
                         } else {
-                            "Sign in with Google (tenant ${BuildConfig.FIREBASE_TENANT_ID}) to sync your Watch Vault to Firestore (${BuildConfig.FIRESTORE_DATABASE_ID})."
+                            "Sign in with Google (tenant ${BuildConfig.FIREBASE_TENANT_ID}) to sync " +
+                                "your Watch Vault to Firestore (${BuildConfig.FIRESTORE_DATABASE_ID})."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -179,7 +183,8 @@ fun SettingsScreen(
                         Text("Privacy Policy")
                     }
                     Text(
-                        text = "ChronoBeat v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Northfield Software LTD",
+                        text = "ChronoBeat v${BuildConfig.VERSION_NAME} " +
+                            "(${BuildConfig.VERSION_CODE}) · Northfield Software LTD",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -57,7 +57,10 @@ fun ProUpgradeScreen(
                 title = { Text(stringResource(R.string.pro_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("pro_back_btn")) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
                     }
                 },
             )
@@ -96,7 +99,8 @@ fun ProUpgradeScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Your Google Play purchase is pending settlement. Pro features unlock automatically once confirmed.",
+                        text = "Your Google Play purchase is pending settlement. " +
+                            "Pro features unlock automatically once confirmed.",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(12.dp),
                     )
@@ -147,7 +151,8 @@ fun ProUpgradeScreen(
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                text = "Test Pro PDF certificates, unlimited Vault, and Cloud Sync when Play Store is unavailable.",
+                                text = "Test Pro PDF certificates, unlimited Vault, " +
+                                    "and Cloud Sync when Play Store is unavailable.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -177,10 +182,22 @@ private fun ProBenefitsCard() {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text("Watchmaker Pro Bench Capabilities", style = MaterialTheme.typography.titleMedium)
-            Text("• Unlimited Watch Vault & multi-session drift analytics matrix", style = MaterialTheme.typography.bodyMedium)
-            Text("• Branded 6-Position COSC PDF Timing Certificate export", style = MaterialTheme.typography.bodyMedium)
-            Text("• Unlimited Gemini 2.5 Flash caliber & lift-angle photo triage", style = MaterialTheme.typography.bodyMedium)
-            Text("• Encrypted multi-device Cloud Firestore bench sync", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "• Unlimited Watch Vault & multi-session drift analytics matrix",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "• Branded 6-Position COSC PDF Timing Certificate export",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "• Unlimited Gemini 2.5 Flash caliber & lift-angle photo triage",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "• Encrypted multi-device Cloud Firestore bench sync",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
