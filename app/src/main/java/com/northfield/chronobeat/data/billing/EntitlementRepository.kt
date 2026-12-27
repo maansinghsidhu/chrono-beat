@@ -344,44 +344,49 @@ class PlayBillingEntitlementRepository(
             PlayBillingIds.PRO_YEARLY,
             PlayBillingIds.PRO_LIFETIME,
         )
+        val matchingPurchases = purchases.filter { p -> p.products.any { it in ownedProIds } }
         var hasPurchased = false
         var hasPending = false
 
-        for (purchase in purchases) {
-            val matchesPro = purchase.products.any { it in ownedProIds }
-            if (!matchesPro) continue
-            when (purchase.purchaseState) {
-                Purchase.PurchaseState.PURCHASED -> {
-                    hasPurchased = true
-                    if (!purchase.isAcknowledged) {
-                        val ackParams = AcknowledgePurchaseParams.newBuilder()
-                            .setPurchaseToken(purchase.purchaseToken)
-                            .build()
-                        billingClient.acknowledgePurchase(ackParams) { }
-                    }
-                }
-                Purchase.PurchaseState.PENDING -> {
-                    hasPending = true
-                }
+        for (purchase in matchingPurchases) {
+            if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
+                hasPurchased = true
+                acknowledgeIfNeeded(purchase)
+            } else if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
+                hasPending = true
             }
         }
 
         _state.update { current ->
             val allowPreview = BuildConfig.DEBUG && current.debugProOverride
             val effectiveTier = if (hasPurchased || allowPreview) AppTier.PRO else AppTier.FREE
-            val msg = when {
-                hasPending -> "Purchase is pending Play verification. Pro unlocks once payment settles."
-                userInitiatedRestore && hasPurchased -> "ChronoBeat Pro entitlement restored."
-                userInitiatedRestore -> "No active Play purchases found for this account."
-                else -> current.statusMessage
-            }
             current.copy(
                 activePlayEntitlement = hasPurchased,
                 hasPendingPurchase = hasPending,
                 tier = effectiveTier,
                 isLoading = false,
-                statusMessage = msg,
+                statusMessage = resolveRestoreStatus(hasPending, userInitiatedRestore, hasPurchased)
+                    ?: current.statusMessage,
             )
         }
+    }
+
+    private fun acknowledgeIfNeeded(purchase: Purchase) {
+        if (purchase.isAcknowledged) return
+        val ackParams = AcknowledgePurchaseParams.newBuilder()
+            .setPurchaseToken(purchase.purchaseToken)
+            .build()
+        billingClient.acknowledgePurchase(ackParams) { }
+    }
+
+    private fun resolveRestoreStatus(
+        hasPending: Boolean,
+        userInitiatedRestore: Boolean,
+        hasPurchased: Boolean,
+    ): String? = when {
+        hasPending -> "Purchase is pending Play verification. Pro unlocks once payment settles."
+        userInitiatedRestore && hasPurchased -> "ChronoBeat Pro entitlement restored."
+        userInitiatedRestore -> "No active Play purchases found for this account."
+        else -> null
     }
 }
