@@ -58,23 +58,30 @@ class BenchSignalSimulator(
             out[i] = (noise * 32767f).toInt().coerceIn(-32767, 32767).toShort()
         }
 
-        while (true) {
+        var generating = true
+        while (generating) {
             val isTick = (beatIndex and 1L) == 0L
             val offsetSec = if (isTick) 0.0 else beatErrorSec
             val eventSec = beatIndex * actualBeatSec + offsetSec
             val eventSample = (eventSec * sampleRateHz).toLong()
 
-            if (eventSample >= frameEndSample) break
-            if (eventSample + packetSamples >= frameStartSample) {
-                injectEscapementPacket(
-                    buffer = out,
-                    frameStartSample = frameStartSample,
-                    packetStartSample = eventSample,
-                    packetSamples = packetSamples,
-                )
+            if (eventSample >= frameEndSample) {
+                generating = false
+            } else {
+                if (eventSample + packetSamples >= frameStartSample) {
+                    injectEscapementPacket(
+                        buffer = out,
+                        frameStartSample = frameStartSample,
+                        packetStartSample = eventSample,
+                        packetSamples = packetSamples,
+                    )
+                }
+                if (eventSample + packetSamples > frameEndSample) {
+                    generating = false
+                } else {
+                    beatIndex++
+                }
             }
-            if (eventSample + packetSamples > frameEndSample) break
-            beatIndex++
         }
 
         sampleCursor = frameEndSample
