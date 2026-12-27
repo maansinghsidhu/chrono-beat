@@ -193,21 +193,33 @@ class TimegrapherAnalyzer(
 
         /**
          * Ordinary least-squares regression converting phase drift slope (ms/s)
-         * into horological rate (seconds per day).
+         * into horological rate (seconds per day), regressing tick and tock trains
+         * independently so beat-error separation never biases short-window rates.
          */
         fun linearRegressionRateSecPerDay(dots: List<TimegrapherDot>): Double {
-            if (dots.size < 2) return 0.0
-            val meanX = dots.map { it.elapsedSec }.average()
-            val meanY = dots.map { it.phaseOffsetMs }.average()
+            val tickSlope = regressGroupRateSecPerDay(dots.filter { it.isTick })
+            val tockSlope = regressGroupRateSecPerDay(dots.filter { !it.isTick })
+            return when {
+                tickSlope != null && tockSlope != null -> (tickSlope + tockSlope) / 2.0
+                tickSlope != null -> tickSlope
+                tockSlope != null -> tockSlope
+                else -> regressGroupRateSecPerDay(dots) ?: 0.0
+            }
+        }
+
+        private fun regressGroupRateSecPerDay(group: List<TimegrapherDot>): Double? {
+            if (group.size < 2) return null
+            val meanX = group.map { it.elapsedSec }.average()
+            val meanY = group.map { it.phaseOffsetMs }.average()
             var num = 0.0
             var den = 0.0
-            for (d in dots) {
+            for (d in group) {
                 val dx = d.elapsedSec - meanX
                 val dy = d.phaseOffsetMs - meanY
                 num += dx * dy
                 den += dx * dx
             }
-            return if (den < 1e-6) 0.0 else ((num / den) / 1000.0) * 86400.0
+            return if (den < 1e-6) null else ((num / den) / 1000.0) * 86400.0
         }
 
         /**

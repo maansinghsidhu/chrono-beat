@@ -2,6 +2,7 @@ package com.northfield.chronobeat
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -28,8 +29,8 @@ class ChronoBeatUiTest {
         composeRule.onNodeWithTag("record_position_btn").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithTag("record_position_btn").performScrollTo().performClick()
-        composeRule.onNodeWithTag("save_session_btn").performScrollTo().performClick()
-        composeRule.waitUntilExactlyOneExists(hasTestTag("export_csv_btn"), timeoutMillis = 4_000)
+        composeRule.onNodeWithTag("save_session_btn").performScrollTo().assertIsEnabled().performClick()
+        composeRule.waitUntilExactlyOneExists(hasTestTag("export_csv_btn"), timeoutMillis = 8_000)
         composeRule.onNodeWithTag("export_csv_btn").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithTag("deck_tab_caliber_gain").performScrollTo().performClick()

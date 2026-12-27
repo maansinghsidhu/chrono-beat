@@ -35,6 +35,7 @@ import com.northfield.chronobeat.domain.model.TimingSessionRecord
 import com.northfield.chronobeat.domain.model.WatchPosition
 import com.northfield.chronobeat.domain.model.WatchRecord
 import com.northfield.chronobeat.widget.ChronoBeatWidget
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -320,15 +321,17 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
 
         viewModelScope.launch {
             dao.saveSessionWithRuns(sessionEntity, runEntities)
-            val summaryText = "${formatSigned(summary.meanRateSecPerDay)} s/d · " +
-                "${String.format(Locale.US, "%.1f", summary.maxBeatErrorMs)} ms"
-            prefsRepo.updateWidgetSummary(watchName, summaryText, summary.coscPassed)
-            runCatching { ChronoBeatWidget().updateAll(app) }
             _uiState.update {
                 it.copy(
                     deckTab = BenchDeckTab.SESSION_LOG,
                     bannerMessage = "Saved ${positions.size}-position timing session for $watchName.",
                 )
+            }
+            launch(Dispatchers.IO) {
+                val summaryText = "${formatSigned(summary.meanRateSecPerDay)} s/d · " +
+                    "${String.format(Locale.US, "%.1f", summary.maxBeatErrorMs)} ms"
+                prefsRepo.updateWidgetSummary(watchName, summaryText, summary.coscPassed)
+                runCatching { ChronoBeatWidget().updateAll(app) }
             }
         }
     }
