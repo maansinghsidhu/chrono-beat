@@ -387,21 +387,25 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
         val cleanName = draft.name.trim()
         val isPro = entitlement.value.tier == AppTier.PRO
         val freeLimitHit = draft.editingId == null && !isPro && watches.value.size >= FREE_WATCH_LIMIT
-        if (cleanName.isBlank()) {
-            _uiState.update { it.copy(bannerMessage = "Enter a watch name before saving.") }
-            return false
-        }
-        if (freeLimitHit) {
-            _uiState.update {
-                it.copy(
-                    destination = ChronoBeatDestination.PRO_UPGRADE,
-                    bannerMessage = "Free Vault allows $FREE_WATCH_LIMIT watches. Upgrade to Pro for unlimited.",
-                )
+        return when {
+            cleanName.isBlank() -> {
+                _uiState.update { it.copy(bannerMessage = "Enter a watch name before saving.") }
+                false
             }
-            return false
+            freeLimitHit -> {
+                _uiState.update {
+                    it.copy(
+                        destination = ChronoBeatDestination.PRO_UPGRADE,
+                        bannerMessage = "Free Vault allows $FREE_WATCH_LIMIT watches. Upgrade to Pro for unlimited.",
+                    )
+                }
+                false
+            }
+            else -> {
+                persistWatchDraft(draft, cleanName)
+                true
+            }
         }
-        persistWatchDraft(draft, cleanName)
-        return true
     }
 
     private fun persistWatchDraft(draft: WatchDraft, cleanName: String) {
