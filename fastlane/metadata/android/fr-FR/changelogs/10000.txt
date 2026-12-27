@@ -1,0 +1,1 @@
+Version initiale v1.0.0 : chronocompas acoustique 48 kHz, flux COSC 6 positions et coffre-fort.

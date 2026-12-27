@@ -1,0 +1,10 @@
+ChronoBeat, saat meraklıları ve saatçiler için profesyonel düzeyde akustik zaman grafiği ve mekanik saat analizcisidir. 48 kHz DSP ses işleme, bant geçiren filtre ve uyarlanabilir gürültü kapısı ile ChronoBeat, tezgah düzeyinde oran doğruluğu (sn/gün), vuruş hatası (ms) ve genlik tahmini sağlar.
+
+Temel Özellikler:
+- Canlı Zaman Grafiği: Termal kağıt izi ve darbe osiloskopu.
+- 6 Konumlu COSC İş Akışı: Konumsal delta matrisi ile sistematik test.
+- Saat Kasası ve Sapma Takibi: Kalibre özelliklerini ve bakım aralıklarını saklayın.
+- Akustik Giriş Profilleri: Dahili mikrofon veya piezo dönüştürücüler.
+- Pro Sürüm: YZ kalibre arama, bulut yedekleme ve profesyonel PDF sertifika dışa aktarma.
+
+Zorunlu oturum açma veya reklam olmadan çevrimdışı deneyimin tadını çıkarın.

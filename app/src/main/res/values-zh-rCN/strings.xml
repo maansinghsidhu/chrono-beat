@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">六方位COSC</string>
+    <string name="shortcut_live_short">实时走时</string>
+    <string name="shortcut_live_long">打开实时校表仪</string>
+    <string name="shortcut_cosc_short">六方位COSC</string>
+    <string name="shortcut_cosc_long">运行六方位天文台检测</string>
+    <string name="shortcut_ai_short">AI机芯</string>
+    <string name="shortcut_ai_long">AI机芯与升角识别</string>
+    <string name="widget_description">当前机械表的走时精度摘要</string>
+    <string name="canvas_roll_label">热敏纸走时轨迹 · 示波器</string>
+    <string name="noise_gate_label">噪声门限</string>
+    <string name="btn_pause">暂停</string>
+    <string name="btn_run">运行</string>
+    <string name="source_live_mic">麦克风</string>
+    <string name="source_bench_ref">基准信号</string>
+    <string name="hud_rate">日差</string>
+    <string name="hud_beat_error">偏振</string>
+    <string name="hud_amplitude">摆幅</string>
+    <string name="deck_cosc">六方位COSC</string>
+    <string name="deck_caliber">机芯</string>
+    <string name="deck_log">日志</string>
+    <string name="btn_save_session">保存记录</string>
+    <string name="btn_clear">清空</string>
+    <string name="caliber_presets_heading">机芯预设</string>
+    <string name="lift_angle_label">升角</string>
+    <string name="bph_override_label">振频 (BPH)</string>
+    <string name="mic_gain_label">声学输入增益配置</string>
+    <string name="btn_export_csv">导出 CSV</string>
+    <string name="empty_sessions_hint">暂无保存记录。请在六方位COSC页采集数据后点击保存记录。</string>
+    <string name="vault_title">腕表库与走时漂移</string>
+    <string name="empty_vault_hint">腕表库为空。点击添加腕表以保存机芯参数、升角与保养日期。</string>
+    <string name="ai_triage_title">AI 机芯与调校诊断</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">工作台设置与同步</string>
+    <string name="cd_watch_vault">腕表库</string>
+    <string name="cd_ai_lookup">AI 机芯识别</string>
+    <string name="cd_pro_upgrade">升级 ChronoBeat Pro</string>
+    <string name="cd_settings">设置</string>
+    <string name="cd_reset_trace">重置波形</string>
+    <string name="cd_delete_session">删除记录</string>
+    <string name="cd_back">返回</string>
+</resources>

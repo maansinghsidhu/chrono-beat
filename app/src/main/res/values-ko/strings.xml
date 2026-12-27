@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">6자세 COSC</string>
+    <string name="shortcut_live_short">실시간 측정</string>
+    <string name="shortcut_live_long">실시간 타임그래퍼 열기</string>
+    <string name="shortcut_cosc_short">6자세 COSC</string>
+    <string name="shortcut_cosc_long">6자세 COSC 워크플로우 실행</string>
+    <string name="shortcut_ai_short">AI 칼리버</string>
+    <string name="shortcut_ai_long">AI 칼리버 및 리프트 각도 조회</string>
+    <string name="widget_description">활성 기계식 시계의 일오차 요약</string>
+    <string name="canvas_roll_label">감열지 트레이스 · 오실로스코프</string>
+    <string name="noise_gate_label">노이즈 게이트</string>
+    <string name="btn_pause">일시정지</string>
+    <string name="btn_run">측정</string>
+    <string name="source_live_mic">라이브 마이크</string>
+    <string name="source_bench_ref">벤치 신호</string>
+    <string name="hud_rate">일오차</string>
+    <string name="hud_beat_error">비트 에러</string>
+    <string name="hud_amplitude">진폭</string>
+    <string name="deck_cosc">6자세 COSC</string>
+    <string name="deck_caliber">칼리버</string>
+    <string name="deck_log">기록</string>
+    <string name="btn_save_session">세션 저장</string>
+    <string name="btn_clear">지우기</string>
+    <string name="caliber_presets_heading">칼리버 프리셋</string>
+    <string name="lift_angle_label">리프트 각도</string>
+    <string name="bph_override_label">진동수 (BPH)</string>
+    <string name="mic_gain_label">마이크 게인 프로필</string>
+    <string name="btn_export_csv">CSV 내보내기</string>
+    <string name="empty_sessions_hint">저장된 세션이 없습니다. 6자세 COSC 탭에서 기록 후 저장하세요.</string>
+    <string name="vault_title">시계 보관함 및 편차</string>
+    <string name="empty_vault_hint">보관함이 비어 있습니다. 시계를 추가해 칼리버와 리프트 각도를 저장하세요.</string>
+    <string name="ai_triage_title">AI 칼리버 및 진단</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">설정 및 동기화</string>
+    <string name="cd_watch_vault">시계 보관함</string>
+    <string name="cd_ai_lookup">AI 칼리버 조회</string>
+    <string name="cd_pro_upgrade">ChronoBeat Pro</string>
+    <string name="cd_settings">설정</string>
+    <string name="cd_reset_trace">트레이스 초기화</string>
+    <string name="cd_delete_session">세션 삭제</string>
+    <string name="cd_back">뒤로</string>
+</resources>

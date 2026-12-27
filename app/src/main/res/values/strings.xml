@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">6-Pos COSC</string>
+    <string name="shortcut_live_short">Live Trace</string>
+    <string name="shortcut_live_long">Open Live Timegrapher</string>
+    <string name="shortcut_cosc_short">6-Pos COSC</string>
+    <string name="shortcut_cosc_long">Run 6-Position COSC Workflow</string>
+    <string name="shortcut_ai_short">AI Caliber</string>
+    <string name="shortcut_ai_long">AI Caliber Lookup</string>
+    <string name="widget_description">Accuracy summary for your active mechanical watch</string>
+    <string name="canvas_roll_label">THERMAL PAPER TRACE · OSCILLOSCOPE</string>
+    <string name="noise_gate_label">Noise Gate</string>
+    <string name="btn_pause">Pause</string>
+    <string name="btn_run">Run</string>
+    <string name="source_live_mic">Live Mic</string>
+    <string name="source_bench_ref">Bench Signal</string>
+    <string name="hud_rate">Rate</string>
+    <string name="hud_beat_error">Beat Err</string>
+    <string name="hud_amplitude">Amplitude</string>
+    <string name="deck_cosc">6-Pos COSC</string>
+    <string name="deck_caliber">Caliber</string>
+    <string name="deck_log">Log</string>
+    <string name="btn_save_session">Save Session</string>
+    <string name="btn_clear">Clear</string>
+    <string name="caliber_presets_heading">Caliber Presets</string>
+    <string name="lift_angle_label">Lift Angle</string>
+    <string name="bph_override_label">Beat Rate (BPH)</string>
+    <string name="mic_gain_label">Acoustic Input Profile</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="empty_sessions_hint">No saved timing sessions yet. Record positions on the 6-Pos COSC tab and tap Save Session.</string>
+    <string name="vault_title">Watch Vault &amp; Drift</string>
+    <string name="empty_vault_hint">Your Watch Vault is empty. Tap Add Watch to store caliber specs, lift angles, and service dates.</string>
+    <string name="ai_triage_title">AI Caliber &amp; Triage</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">Bench Settings &amp; Sync</string>
+    <string name="cd_watch_vault">Watch Vault</string>
+    <string name="cd_ai_lookup">AI Caliber Lookup</string>
+    <string name="cd_pro_upgrade">ChronoBeat Pro Upgrade</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_reset_trace">Reset Trace</string>
+    <string name="cd_delete_session">Delete Session</string>
+    <string name="cd_back">Back</string>
+</resources>

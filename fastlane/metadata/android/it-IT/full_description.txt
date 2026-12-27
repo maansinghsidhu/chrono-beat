@@ -1,0 +1,10 @@
+ChronoBeat è un cronocomparatore acustico e analizzatore di orologi meccanici di livello professionale per appassionati e orologiai. Sfruttando l'elaborazione DSP a 48 kHz, un filtro passa-banda e una soglia di rumore adattiva, ChronoBeat offre precisione di marcia (s/giorno), errore di battito (ms) e ampiezza compensata.
+
+Caratteristiche principali:
+- Cronocomparatore live: Traccia su carta termica e oscilloscopio impulsi.
+- Flusso COSC a 6 posizioni: Test sistematici e matrice delta posizionale.
+- Caveau e monitoraggio scarto: Memorizza specifiche e intervalli di revisione.
+- Profili d'ingresso acustico: Microfono integrato o trasduttori piezo.
+- Versione Pro: Ricerca calibro IA, backup cloud e certificati PDF in PDF.
+
+Goditi un'esperienza offline senza pubblicità o registrazioni obbligatorie.

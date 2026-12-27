@@ -1,0 +1,1 @@
+Rilis awal v1.0.0: timegrapher akustik 48 kHz, alur COSC 6-posisi, dan brankas jam.

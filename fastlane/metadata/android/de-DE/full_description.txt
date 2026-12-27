@@ -1,0 +1,10 @@
+ChronoBeat ist ein professioneller akustischer Zeitmesser und Analysator für mechanische Uhren. Mit 48-kHz-DSP-Audioverarbeitung, einstellbarem Bandpassfilter und adaptiver Rauschsperre liefert ChronoBeat präzise Gangwerte (s/Tag), Abfallfehler (ms) und hebeviskos kompensierte Amplitude.
+
+Hauptmerkmale:
+- Live-Zeitmesser: Thermopapier-Spur und Impuls-Oszilloskop.
+- 6-Positionen-COSC-Workflow: Systematische Tests mit Positionsmatrix.
+- Uhrentresor & Gangabweichung: Speichern Sie Kaliberdaten und Serviceintervalle.
+- Akustische Eingangsprofile: Internes Mikrofon oder Piezo-Tonabnehmer.
+- Pro-Stufe: KI-Kalibersuche, Cloud-Backup und PDF-Zertifikate.
+
+Genießen Sie ein Offline-Erlebnis ohne Login-Zwang und ohne Werbung.

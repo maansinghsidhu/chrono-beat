@@ -1,0 +1,1 @@
+v1.0.0 initial release: 48 kHz acoustic timegrapher, 6-position COSC workflow, thermal paper trace canvas, watch vault, and AI caliber lookup.

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">6-Pos COSC</string>
+    <string name="shortcut_live_short">लाइव ट्रेस</string>
+    <string name="shortcut_live_long">लाइव टाइमग्राफर खोलें</string>
+    <string name="shortcut_cosc_short">6-Pos COSC</string>
+    <string name="shortcut_cosc_long">6-स्थिति COSC वर्कफ़्लो चलाएँ</string>
+    <string name="shortcut_ai_short">AI कैलिबर</string>
+    <string name="shortcut_ai_long">AI कैलिबर और लिफ्ट एंगल खोज</string>
+    <string name="widget_description">आपकी सक्रिय मैकेनिकल घड़ी की सटीकता का सारांश</string>
+    <string name="canvas_roll_label">थर्मल पेपर ट्रेस · ऑसिलोस्कोप</string>
+    <string name="noise_gate_label">नॉइज़ गेट</string>
+    <string name="btn_pause">रोकें</string>
+    <string name="btn_run">चलाएँ</string>
+    <string name="source_live_mic">लाइव माइक</string>
+    <string name="source_bench_ref">बेंच सिग्नल</string>
+    <string name="hud_rate">दर</string>
+    <string name="hud_beat_error">बीट त्रुटि</string>
+    <string name="hud_amplitude">आयाम</string>
+    <string name="deck_cosc">6-Pos COSC</string>
+    <string name="deck_caliber">कैलिबर</string>
+    <string name="deck_log">लॉग</string>
+    <string name="btn_save_session">सत्र सहेजें</string>
+    <string name="btn_clear">साफ़ करें</string>
+    <string name="caliber_presets_heading">कैलिबर प्रीसेट</string>
+    <string name="lift_angle_label">लिफ्ट एंगल</string>
+    <string name="bph_override_label">बीट दर (BPH)</string>
+    <string name="mic_gain_label">ध्वनि इनपुट प्रोफ़ाइल</string>
+    <string name="btn_export_csv">CSV निर्यात</string>
+    <string name="empty_sessions_hint">अभी तक कोई सत्र सहेजा नहीं गया है। 6-Pos COSC में स्थितियाँ रिकॉर्ड करें।</string>
+    <string name="vault_title">वॉच वॉल्ट और ड्रिफ्ट</string>
+    <string name="empty_vault_hint">आपका वॉच वॉल्ट खाली है। कैलिबर और सर्विस तिथि सहेजने के लिए घड़ी जोड़ें।</string>
+    <string name="ai_triage_title">AI कैलिबर और जाँच</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">सेटिंग्स और सिंक</string>
+    <string name="cd_watch_vault">वॉच वॉल्ट</string>
+    <string name="cd_ai_lookup">AI कैलिबर खोज</string>
+    <string name="cd_pro_upgrade">ChronoBeat Pro</string>
+    <string name="cd_settings">सेटिंग्स</string>
+    <string name="cd_reset_trace">ट्रेस रीसेट करें</string>
+    <string name="cd_delete_session">सत्र हटाएँ</string>
+    <string name="cd_back">वापस</string>
+</resources>

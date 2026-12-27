@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">COSC 6 أوضاع</string>
+    <string name="shortcut_live_short">تتبع مباشر</string>
+    <string name="shortcut_live_long">فتح مقياس دقة الساعة المباشر</string>
+    <string name="shortcut_cosc_short">COSC 6 أوضاع</string>
+    <string name="shortcut_cosc_long">تشغيل اختبار COSC بـ 6 أوضاع</string>
+    <string name="shortcut_ai_short">العيار الذكي</string>
+    <string name="shortcut_ai_long">التعرف على العيار بالذكاء الاصطناعي</string>
+    <string name="widget_description">ملخص دقة ساعتك الميكانيكية النشطة</string>
+    <string name="canvas_roll_label">ورق حراري · راسم ذبذبات</string>
+    <string name="noise_gate_label">بوابة الضوضاء</string>
+    <string name="btn_pause">إيقاف مؤقت</string>
+    <string name="btn_run">تشغيل</string>
+    <string name="source_live_mic">ميكروفون مباشر</string>
+    <string name="source_bench_ref">إشارة مرجعية</string>
+    <string name="hud_rate">المعدل</string>
+    <string name="hud_beat_error">خطأ النبض</string>
+    <string name="hud_amplitude">السعة</string>
+    <string name="deck_cosc">COSC 6 أوضاع</string>
+    <string name="deck_caliber">العيار</string>
+    <string name="deck_log">السجل</string>
+    <string name="btn_save_session">حفظ الجلسة</string>
+    <string name="btn_clear">مسح</string>
+    <string name="caliber_presets_heading">إعدادات العيار</string>
+    <string name="lift_angle_label">زاوية الرفع</string>
+    <string name="bph_override_label">التردد (BPH)</string>
+    <string name="mic_gain_label">ملف دخل الصوت</string>
+    <string name="btn_export_csv">تصدير CSV</string>
+    <string name="empty_sessions_hint">لا توجد جلسات محفوظة بعد. سجّل الأوضاع في تبويب COSC ثم احفظ الجلسة.</string>
+    <string name="vault_title">خزانة الساعات والانحراف</string>
+    <string name="empty_vault_hint">خزانتك فارغة. أضف ساعة لحفظ مواصفات العيار وتاريخ الصيانة.</string>
+    <string name="ai_triage_title">تشخيص العيار بالذكاء الاصطناعي</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">الإعدادات والمزامنة</string>
+    <string name="cd_watch_vault">خزانة الساعات</string>
+    <string name="cd_ai_lookup">البحث عن العيار بالذكاء الاصطناعي</string>
+    <string name="cd_pro_upgrade">الترقية إلى ChronoBeat Pro</string>
+    <string name="cd_settings">الإعدادات</string>
+    <string name="cd_reset_trace">إعادة تعيين المسار</string>
+    <string name="cd_delete_session">حذف الجلسة</string>
+    <string name="cd_back">رجوع</string>
+</resources>
