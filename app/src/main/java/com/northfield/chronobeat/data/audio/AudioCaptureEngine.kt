@@ -43,7 +43,10 @@ data class CaptureParams(
 class AudioCaptureEngine {
 
     @SuppressLint("MissingPermission")
-    fun streamFrames(paramsProvider: () -> CaptureParams): Flow<TimegrapherFrame> = flow {
+    fun streamFrames(
+        paramsProvider: () -> CaptureParams,
+        onMicUnavailable: () -> Unit = {},
+    ): Flow<TimegrapherFrame> = flow {
         val analyzer = TimegrapherAnalyzer(SAMPLE_RATE_HZ)
         val simulator = BenchSignalSimulator(SAMPLE_RATE_HZ)
         val initialParams = paramsProvider()
@@ -83,6 +86,9 @@ class AudioCaptureEngine {
                     runCatching { recorder.stop() }
                     runCatching { recorder.release() }
                 }
+            } else {
+                runCatching { recorder?.release() }
+                onMicUnavailable()
             }
         }
 
