@@ -1,0 +1,1 @@
+Lanzamiento inicial v1.0.0: cronocompás acústico de 48 kHz, flujo COSC de 6 posiciones y bóveda de relojes.

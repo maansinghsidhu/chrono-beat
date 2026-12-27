@@ -1,0 +1,1 @@
+v1.0.0 ilk sürüm: 48 kHz akustik zaman grafiği, 6 konumlu COSC iş akışı ve saat kasası.

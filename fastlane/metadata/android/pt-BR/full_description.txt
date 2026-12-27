@@ -1,0 +1,10 @@
+ChronoBeat é um cronocompasso acústico e analisador de relógios mecánicos de nível profissional para relojoeiros e colecionadores. Utilizando processamento DSP de 48 kHz, filtro passa-faixa ajustável e cancelamento de ruído adaptativo, o ChronoBeat fornece precisão de marcha (s/dia), erro de batimento (ms) e estimativa de amplitude.
+
+Principais Recursos:
+- Cronocompasso ao vivo: Traço em papel térmico e osciloscópio de impulsos tique-taque.
+- Fluxo COSC de 6 posições: Testes sistemáticos com matriz delta posicional.
+- Cofre e rastreamento de desvio: Armazene especificações e intervalos de revisão.
+- Perfis de entrada acústica: Microfone integrado ou transdutores piezo.
+- Recurso Pro: Busca de calibres por IA, backup em nuvem e certificados PDF.
+
+Aproveite uma experiência offline sem anúncios ou cadastros obrigatórios.

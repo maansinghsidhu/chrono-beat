@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">6-Konum COSC</string>
+    <string name="shortcut_live_short">Canlı İz</string>
+    <string name="shortcut_live_long">Canlı Timegrapher Aç</string>
+    <string name="shortcut_cosc_short">6-Konum COSC</string>
+    <string name="shortcut_cosc_long">6 Konumlu COSC Testini Başlat</string>
+    <string name="shortcut_ai_short">AI Kalibre</string>
+    <string name="shortcut_ai_long">AI Kalibre ve Kalkış Açısı</string>
+    <string name="widget_description">Aktif mekanik saatiniz için doğruluk özeti</string>
+    <string name="canvas_roll_label">TERMAL KAĞIT İZİ · OSİLOSKOP</string>
+    <string name="noise_gate_label">Gürültü Eşiği</string>
+    <string name="btn_pause">Duraklat</string>
+    <string name="btn_run">Çalıştır</string>
+    <string name="source_live_mic">Canlı Mik</string>
+    <string name="source_bench_ref">Test Sinyali</string>
+    <string name="hud_rate">Sapma</string>
+    <string name="hud_beat_error">Vuruş Hatası</string>
+    <string name="hud_amplitude">Genlik</string>
+    <string name="deck_cosc">6-Konum COSC</string>
+    <string name="deck_caliber">Kalibre</string>
+    <string name="deck_log">Kayıt</string>
+    <string name="btn_save_session">Oturumu Kaydet</string>
+    <string name="btn_clear">Temizle</string>
+    <string name="caliber_presets_heading">Kalibre Ön Ayarları</string>
+    <string name="lift_angle_label">Kalkış Açısı</string>
+    <string name="bph_override_label">Vuruş Hızı (BPH)</string>
+    <string name="mic_gain_label">Akustik Giriş Profili</string>
+    <string name="btn_export_csv">CSV Dışa Aktar</string>
+    <string name="empty_sessions_hint">Henüz kayıtlı oturum yok. 6-Konum COSC sekmesinde ölçüm yapıp kaydedin.</string>
+    <string name="vault_title">Saat Kasası ve Sapma</string>
+    <string name="empty_vault_hint">Saat kasanız boş. Kalibre ve bakım tarihi eklemek için Saat Ekle ye dokunun.</string>
+    <string name="ai_triage_title">AI Kalibre ve Teşhis</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">Ayarlar ve Senkronizasyon</string>
+    <string name="cd_watch_vault">Saat Kasası</string>
+    <string name="cd_ai_lookup">AI Kalibre Arama</string>
+    <string name="cd_pro_upgrade">ChronoBeat Pro</string>
+    <string name="cd_settings">Ayarlar</string>
+    <string name="cd_reset_trace">İzi Sıfırla</string>
+    <string name="cd_delete_session">Oturumu Sil</string>
+    <string name="cd_back">Geri</string>
+</resources>

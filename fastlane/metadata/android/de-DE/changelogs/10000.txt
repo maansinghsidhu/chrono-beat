@@ -1,0 +1,1 @@
+Erste Version v1.0.0: 48-kHz-Akustik-Zeitmesser, 6-Pos-COSC-Workflow und Uhrentresor.

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">6-Pos COSC</string>
+    <string name="shortcut_live_short">Live-Kurve</string>
+    <string name="shortcut_live_long">Live-Zeitwaage öffnen</string>
+    <string name="shortcut_cosc_short">6-Pos COSC</string>
+    <string name="shortcut_cosc_long">6-Lagen-COSC-Prüfung starten</string>
+    <string name="shortcut_ai_short">KI-Kaliber</string>
+    <string name="shortcut_ai_long">KI-Kalibererkennung öffnen</string>
+    <string name="widget_description">Ganggenauigkeit Ihrer aktiven mechanischen Uhr</string>
+    <string name="canvas_roll_label">THERMOPAPIER · OSZILLOSKOP</string>
+    <string name="noise_gate_label">Noise Gate</string>
+    <string name="btn_pause">Pause</string>
+    <string name="btn_run">Start</string>
+    <string name="source_live_mic">Live-Mikro</string>
+    <string name="source_bench_ref">Referenzsignal</string>
+    <string name="hud_rate">Gang</string>
+    <string name="hud_beat_error">Abfallfehler</string>
+    <string name="hud_amplitude">Amplitude</string>
+    <string name="deck_cosc">6-Pos COSC</string>
+    <string name="deck_caliber">Kaliber</string>
+    <string name="deck_log">Protokoll</string>
+    <string name="btn_save_session">Speichern</string>
+    <string name="btn_clear">Leeren</string>
+    <string name="caliber_presets_heading">Kaliber-Vorlagen</string>
+    <string name="lift_angle_label">Hebungswinkel</string>
+    <string name="bph_override_label">Schlagzahl (A/h)</string>
+    <string name="mic_gain_label">Akustisches Eingangsprofil</string>
+    <string name="btn_export_csv">CSV Export</string>
+    <string name="empty_sessions_hint">Noch keine Sitzungen gespeichert. Erfassen Sie Lagen unter 6-Pos COSC und speichern Sie.</string>
+    <string name="vault_title">Uhren-Tresor &amp; Gangdrift</string>
+    <string name="empty_vault_hint">Ihr Tresor ist leer. Fügen Sie eine Uhr mit Kaliber und Hebungswinkel hinzu.</string>
+    <string name="ai_triage_title">KI-Kaliber &amp; Diagnose</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">Einstellungen &amp; Sync</string>
+    <string name="cd_watch_vault">Uhren-Tresor</string>
+    <string name="cd_ai_lookup">KI-Kalibersuche</string>
+    <string name="cd_pro_upgrade">ChronoBeat Pro</string>
+    <string name="cd_settings">Einstellungen</string>
+    <string name="cd_reset_trace">Kurve zurücksetzen</string>
+    <string name="cd_delete_session">Sitzung löschen</string>
+    <string name="cd_back">Zurück</string>
+</resources>

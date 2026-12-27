@@ -1,0 +1,10 @@
+ChronoBeat adalah timegrapher akustik tingkat profesional dan penguji jam tangan mekanis. Memanfaatkan pemrosesan audio DSP 48 kHz, filter bandpass 2-14 kHz, dan gerbang kebisingan adaptif, ChronoBeat menghadirkan akurasi laju (s/hari), pengukuran galat detak (ms), dan estimasi amplitudo.
+
+Fitur Utama:
+- Timegrapher Langsung: Jejak kertas termal dot-matrix dan osiloskop impuls.
+- Alur COSC 6-Posisi: Pengujian sistematis dengan matriks delta posisional.
+- Brankas Jam &amp; Pelacakan: Simpan spesifikasi kaliber dan jadwal servis.
+- Profil Masukan Akustik: Mikrofon internal, transduser piezo, atau mikrofon USB-C.
+- Tingkat Pro: Pencarian kaliber AI, sinkronisasi cloud, dan ekspor sertifikat PDF.
+
+Nikmati pengalaman offline tanpa paksaan masuk dan tanpa iklan spanduk.

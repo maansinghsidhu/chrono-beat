@@ -1,0 +1,10 @@
+ChronoBeat is a professional-grade acoustic timegrapher and mechanical watch analyzer engineered for horologists, collectors, and watchmakers. Leveraging advanced 48 kHz DSP audio processing, a 2-14 kHz adjustable bandpass filter, and adaptive noise-gating, ChronoBeat delivers bench-grade rate accuracy (s/day), beat-error measurement (ms), and lift-angle compensated amplitude estimation directly from your Android device.
+
+Key Features:
+- Live Acoustic Timegrapher: Real-time dot-matrix thermal paper roll trace and tick/tock impulse oscilloscope.
+- 6-Position COSC Workflow: Systematic testing across dial up/down, crown left/right/up/down with automated positional delta matrix.
+- Watch Vault & Drift Tracking: Store watch specifications, service intervals, and historical rate drift.
+- Acoustic Input Profiles: Calibrate gain for built-in microphone, clip-on piezo transducers, or USB-C bench microphones.
+- Pro Tier (ChronoBeat Pro): Firebase AI Logic photo caliber lookup, cloud backup sync via Firebase Auth & Firestore, and professional PDF timing certificate export.
+
+Enjoy an offline-first experience with zero forced login and zero banner ads.

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">COSC 6 Pos</string>
+    <string name="shortcut_live_short">Traço Vivo</string>
+    <string name="shortcut_live_long">Abrir cronocomparador ao vivo</string>
+    <string name="shortcut_cosc_short">COSC 6 Pos</string>
+    <string name="shortcut_cosc_long">Executar fluxo COSC de 6 posições</string>
+    <string name="shortcut_ai_short">Calibre IA</string>
+    <string name="shortcut_ai_long">Buscar calibre por IA</string>
+    <string name="widget_description">Resumo de precisão do seu relógio mecânico ativo</string>
+    <string name="canvas_roll_label">PAPEL TÉRMICO · OSCILOSCÓPIO</string>
+    <string name="noise_gate_label">Gate de Ruído</string>
+    <string name="btn_pause">Pausar</string>
+    <string name="btn_run">Executar</string>
+    <string name="source_live_mic">Mic Vivo</string>
+    <string name="source_bench_ref">Sinal Bancada</string>
+    <string name="hud_rate">Marcha</string>
+    <string name="hud_beat_error">Erro Beat</string>
+    <string name="hud_amplitude">Amplitude</string>
+    <string name="deck_cosc">COSC 6 Pos</string>
+    <string name="deck_caliber">Calibre</string>
+    <string name="deck_log">Histórico</string>
+    <string name="btn_save_session">Salvar Sessão</string>
+    <string name="btn_clear">Limpar</string>
+    <string name="caliber_presets_heading">Predefinições de Calibre</string>
+    <string name="lift_angle_label">Ângulo de Elevação</string>
+    <string name="bph_override_label">Frequência (BPH)</string>
+    <string name="mic_gain_label">Perfil de Entrada Acústica</string>
+    <string name="btn_export_csv">Exportar CSV</string>
+    <string name="empty_sessions_hint">Nenhuma sessão salva ainda. Registre posições na aba COSC 6 Pos e toque em Salvar Sessão.</string>
+    <string name="vault_title">Cofre de Relógios e Deriva</string>
+    <string name="empty_vault_hint">Seu Cofre está vazio. Toque em Adicionar Relógio para salvar calibres e revisões.</string>
+    <string name="ai_triage_title">Calibre IA e Triagem</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">Ajustes e Nuvem</string>
+    <string name="cd_watch_vault">Cofre de Relógios</string>
+    <string name="cd_ai_lookup">Consulta de Calibre IA</string>
+    <string name="cd_pro_upgrade">ChronoBeat Pro</string>
+    <string name="cd_settings">Ajustes</string>
+    <string name="cd_reset_trace">Reiniciar Traço</string>
+    <string name="cd_delete_session">Excluir Sessão</string>
+    <string name="cd_back">Voltar</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoBeat</string>
+    <string name="brand_header">ChronoBeat</string>
+    <string name="tile_cosc_label">COSC 6 Pos</string>
+    <string name="shortcut_live_short">Jejak Live</string>
+    <string name="shortcut_live_long">Buka Timegrapher Langsung</string>
+    <string name="shortcut_cosc_short">COSC 6 Pos</string>
+    <string name="shortcut_cosc_long">Jalankan Alur COSC 6 Posisi</string>
+    <string name="shortcut_ai_short">Kaliber AI</string>
+    <string name="shortcut_ai_long">Cari Kaliber &amp; Lift Angle AI</string>
+    <string name="widget_description">Ringkasan akurasi untuk jam mekanik aktif Anda</string>
+    <string name="canvas_roll_label">KERTAS TERMAL · OSILOSKOP</string>
+    <string name="noise_gate_label">Gerbang Derau</string>
+    <string name="btn_pause">Jeda</string>
+    <string name="btn_run">Jalankan</string>
+    <string name="source_live_mic">Mik Live</string>
+    <string name="source_bench_ref">Sinyal Uji</string>
+    <string name="hud_rate">Laju</string>
+    <string name="hud_beat_error">Galat Beat</string>
+    <string name="hud_amplitude">Amplitudo</string>
+    <string name="deck_cosc">COSC 6 Pos</string>
+    <string name="deck_caliber">Kaliber</string>
+    <string name="deck_log">Log</string>
+    <string name="btn_save_session">Simpan Sesi</string>
+    <string name="btn_clear">Hapus</string>
+    <string name="caliber_presets_heading">Preset Kaliber</string>
+    <string name="lift_angle_label">Sudut Angkat</string>
+    <string name="bph_override_label">Frekuensi (BPH)</string>
+    <string name="mic_gain_label">Profil Input Akustik</string>
+    <string name="btn_export_csv">Ekspor CSV</string>
+    <string name="empty_sessions_hint">Belum ada sesi tersimpan. Rekam posisi di tab COSC 6 Pos lalu simpan.</string>
+    <string name="vault_title">Brankas Jam &amp; Drift</string>
+    <string name="empty_vault_hint">Brankas Anda kosong. Tambah jam untuk menyimpan kaliber dan riwayat servis.</string>
+    <string name="ai_triage_title">Kaliber AI &amp; Triase</string>
+    <string name="pro_title">ChronoBeat Pro</string>
+    <string name="settings_title">Pengaturan &amp; Sinkron</string>
+    <string name="cd_watch_vault">Brankas Jam</string>
+    <string name="cd_ai_lookup">Pencarian Kaliber AI</string>
+    <string name="cd_pro_upgrade">Upgrade ChronoBeat Pro</string>
+    <string name="cd_settings">Pengaturan</string>
+    <string name="cd_reset_trace">Atur Ulang Jejak</string>
+    <string name="cd_delete_session">Hapus Sesi</string>
+    <string name="cd_back">Kembali</string>
+</resources>

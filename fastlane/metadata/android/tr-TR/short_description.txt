@@ -1,0 +1,1 @@
+Akustik zaman grafiği, vuruş hatası, 6 konumlu COSC ve saat kasası.
