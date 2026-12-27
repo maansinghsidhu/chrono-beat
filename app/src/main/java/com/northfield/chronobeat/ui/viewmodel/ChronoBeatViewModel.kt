@@ -259,8 +259,6 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
                 recordedPositions = updatedMap,
                 coscSummary = CoscEvaluator.evaluate(orderedList),
                 activePosition = nextPos,
-                bannerMessage = "Recorded ${measurement.position.code}: " +
-                    "${formatSigned(measurement.rateSecPerDay)} s/d",
             )
         }
     }
@@ -319,20 +317,18 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
             )
         }
 
-        viewModelScope.launch {
+        _uiState.update {
+            it.copy(
+                deckTab = BenchDeckTab.SESSION_LOG,
+                bannerMessage = "Saved ${positions.size}-position timing session for $watchName.",
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
             dao.saveSessionWithRuns(sessionEntity, runEntities)
-            _uiState.update {
-                it.copy(
-                    deckTab = BenchDeckTab.SESSION_LOG,
-                    bannerMessage = "Saved ${positions.size}-position timing session for $watchName.",
-                )
-            }
-            launch(Dispatchers.IO) {
-                val summaryText = "${formatSigned(summary.meanRateSecPerDay)} s/d · " +
-                    "${String.format(Locale.US, "%.1f", summary.maxBeatErrorMs)} ms"
-                prefsRepo.updateWidgetSummary(watchName, summaryText, summary.coscPassed)
-                runCatching { ChronoBeatWidget().updateAll(app) }
-            }
+            val summaryText = "${formatSigned(summary.meanRateSecPerDay)} s/d · " +
+                "${String.format(Locale.US, "%.1f", summary.maxBeatErrorMs)} ms"
+            prefsRepo.updateWidgetSummary(watchName, summaryText, summary.coscPassed)
+            runCatching { ChronoBeatWidget().updateAll(app) }
         }
     }
 

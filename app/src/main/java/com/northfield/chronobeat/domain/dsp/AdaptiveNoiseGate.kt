@@ -22,6 +22,7 @@ data class NoiseGateBatch(
 /**
  * Adaptive SNR impulse separator that isolates sharp tick/tock mechanical bursts
  * while rejecting steady background noise and double-triggers within the 45 ms refractory window.
+ * Uses overlap-save tail buffering so escapement packets straddling buffer boundaries are never clipped.
  */
 class AdaptiveNoiseGate(
     private val sampleRateHz: Int = BandpassFilter.DEFAULT_SAMPLE_RATE_HZ,
@@ -29,11 +30,13 @@ class AdaptiveNoiseGate(
     private var runningNoiseFloor = 0.015f
     private var lastImpulseSampleIndex = -10_000L
     private var totalSamplesProcessed = 0L
+    private var carryEnvelope = FloatArray(0)
 
     fun reset() {
         runningNoiseFloor = 0.015f
         lastImpulseSampleIndex = -10_000L
         totalSamplesProcessed = 0L
+        carryEnvelope = FloatArray(0)
     }
 
     /**
@@ -53,23 +56,28 @@ class AdaptiveNoiseGate(
         }
 
         val clampedSensitivity = thresholdNorm.coerceIn(0.05f, 0.95f)
-        val absEnvelope = FloatArray(filteredSamples.size)
+        val combined = FloatArray(carryEnvelope.size + filteredSamples.size)
+        carryEnvelope.copyInto(combined, destinationOffset = 0)
         var peakVal = 0f
         for (i in filteredSamples.indices) {
             val amplified = (abs(filteredSamples[i]) * gainMultiplier).coerceAtMost(1.0f)
-            absEnvelope[i] = amplified
+            combined[carryEnvelope.size + i] = amplified
             if (amplified > peakVal) peakVal = amplified
         }
 
-        val estimatedFloor = estimateTrimmedFloor(absEnvelope)
+        val estimatedFloor = estimateTrimmedFloor(combined)
         runningNoiseFloor = (runningNoiseFloor * 0.85f + estimatedFloor * 0.15f).coerceIn(0.002f, 0.5f)
         val effectiveGate = max(
             clampedSensitivity * 0.45f,
             runningNoiseFloor * (2.2f + clampedSensitivity * 3.0f),
         )
 
-        val impulses = scanImpulses(absEnvelope, effectiveGate)
-        totalSamplesProcessed += filteredSamples.size
+        val packetLookahead = (sampleRateHz * PACKET_WINDOW_MS / 1000.0).toInt()
+        val scanLimit = (combined.size - packetLookahead).coerceAtLeast(0)
+        val impulses = scanImpulses(combined, scanLimit, packetLookahead, effectiveGate)
+        carryEnvelope = combined.copyOfRange(scanLimit, combined.size)
+        totalSamplesProcessed += scanLimit
+
         val waveform = downsampleWaveform(filteredSamples, gainMultiplier, WAVEFORM_POINTS)
         return NoiseGateBatch(
             impulses = impulses,
@@ -81,14 +89,15 @@ class AdaptiveNoiseGate(
 
     private fun scanImpulses(
         absEnvelope: FloatArray,
+        scanLimit: Int,
+        packetLookahead: Int,
         effectiveGate: Float,
     ): List<EscapementImpulse> {
         val refractorySamples = (sampleRateHz * REFRACTORY_MS / 1000.0).toLong()
-        val packetLookaheadSamples = (sampleRateHz * PACKET_WINDOW_MS / 1000.0).toInt()
         val impulses = mutableListOf<EscapementImpulse>()
 
         var idx = 0
-        while (idx < absEnvelope.size) {
+        while (idx < scanLimit) {
             val sampleVal = absEnvelope[idx]
             val globalIdx = totalSamplesProcessed + idx
             val pastRefractory = globalIdx - lastImpulseSampleIndex >= refractorySamples
@@ -96,7 +105,7 @@ class AdaptiveNoiseGate(
                 idx++
                 continue
             }
-            val windowEnd = (idx + packetLookaheadSamples).coerceAtMost(absEnvelope.size)
+            val windowEnd = (idx + packetLookahead).coerceAtMost(absEnvelope.size)
             val (localPeakIdx, localPeak) = findLocalPeak(absEnvelope, idx, windowEnd)
             val packetMs = measurePacketDurationMs(absEnvelope, idx, windowEnd, localPeak)
             val peakGlobalIdx = totalSamplesProcessed + localPeakIdx
