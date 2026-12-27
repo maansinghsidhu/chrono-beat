@@ -70,14 +70,14 @@ fun AiCaliberTriageScreen(
     val context = LocalContext.current
     var queryText by rememberSaveable { mutableStateOf("") }
     var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var photoLabel by rememberSaveable { mutableStateOf("No dial/caseback photo selected") }
+    var photoStatusState by rememberSaveable { mutableStateOf(0) } // 0=none, 1=ready, 2=error
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
         if (uri != null) {
             selectedBitmap = decodeScaledBitmap(context, uri)
-            photoLabel = if (selectedBitmap != null) "Photo ready for Gemini analysis" else "Unable to decode photo"
+            photoStatusState = if (selectedBitmap != null) 1 else 2
         }
     }
 
@@ -105,8 +105,7 @@ fun AiCaliberTriageScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Identify probable watch caliber, factory lift angle, COSC tolerance, " +
-                    "and regulation triage using Firebase AI Logic (gemini-2.5-flash).",
+                text = stringResource(R.string.ai_intro_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -114,7 +113,7 @@ fun AiCaliberTriageScreen(
             OutlinedTextField(
                 value = queryText,
                 onValueChange = { queryText = it },
-                label = { Text("Reference or caliber markings (e.g. Omega 8800, NH35A)") },
+                label = { Text(stringResource(R.string.ai_query_label)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("ai_query_input"),
@@ -132,7 +131,7 @@ fun AiCaliberTriageScreen(
                 ) {
                     Icon(Icons.Outlined.PhotoLibrary, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Pick Photo")
+                    Text(stringResource(R.string.btn_pick_photo))
                 }
 
                 Button(
@@ -151,13 +150,23 @@ fun AiCaliberTriageScreen(
                     } else {
                         Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (tier == AppTier.PRO || history.isEmpty()) "Analyze Caliber" else "Pro Unlimited")
+                        Text(
+                            if (tier == AppTier.PRO || history.isEmpty()) {
+                                stringResource(R.string.btn_analyze_caliber)
+                            } else {
+                                stringResource(R.string.btn_pro_unlimited)
+                            },
+                        )
                     }
                 }
             }
 
             Text(
-                text = photoLabel,
+                text = when (photoStatusState) {
+                    1 -> stringResource(R.string.ai_photo_ready)
+                    2 -> stringResource(R.string.ai_photo_error)
+                    else -> stringResource(R.string.ai_photo_none)
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -193,8 +202,12 @@ private fun DiagnosisResultCard(
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = "${diagnosis.probableBph} BPH · Lift Angle ${diagnosis.recommendedLiftAngleDeg.toInt()}° · " +
-                    "Tolerance ${diagnosis.coscToleranceText}",
+                text = stringResource(
+                    R.string.ai_result_meta_fmt,
+                    diagnosis.probableBph,
+                    diagnosis.recommendedLiftAngleDeg.toInt(),
+                    diagnosis.coscToleranceText,
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -204,9 +217,9 @@ private fun DiagnosisResultCard(
             )
             Text(
                 text = if (diagnosis.isLiveGemini) {
-                    "Source: Live Firebase AI Logic (gemini-2.5-flash) · ${diagnosis.confidenceLabel}"
+                    stringResource(R.string.ai_source_live_fmt, diagnosis.confidenceLabel)
                 } else {
-                    "Source: Offline Horological Reference (${diagnosis.confidenceLabel})"
+                    stringResource(R.string.ai_source_offline_fmt, diagnosis.confidenceLabel)
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -215,7 +228,7 @@ private fun DiagnosisResultCard(
                 onClick = onApply,
                 modifier = Modifier.testTag("ai_apply_btn"),
             ) {
-                Text("Apply BPH & Lift Angle to Bench")
+                Text(stringResource(R.string.btn_apply_to_bench))
             }
         }
     }

@@ -86,7 +86,7 @@ fun ProUpgradeScreen(
                     ) {
                         Icon(Icons.Outlined.CheckCircle, contentDescription = null)
                         Text(
-                            text = "ChronoBeat Pro is active on this bench.",
+                            text = stringResource(R.string.pro_active_banner),
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
@@ -99,8 +99,7 @@ fun ProUpgradeScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Your Google Play purchase is pending settlement. " +
-                            "Pro features unlock automatically once confirmed.",
+                        text = stringResource(R.string.pro_pending_banner),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(12.dp),
                     )
@@ -122,7 +121,7 @@ fun ProUpgradeScreen(
                     .fillMaxWidth()
                     .testTag("restore_purchases_btn"),
             ) {
-                Text("Restore Google Play Purchases")
+                Text(stringResource(R.string.btn_restore_purchases))
             }
 
             entitlement.statusMessage?.let { msg ->
@@ -147,12 +146,11 @@ fun ProUpgradeScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Offline / QA Pro Preview",
+                                text = stringResource(R.string.debug_pro_preview_title),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                text = "Test Pro PDF certificates, unlimited Vault, " +
-                                    "and Cloud Sync when Play Store is unavailable.",
+                                text = stringResource(R.string.debug_pro_preview_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -181,21 +179,21 @@ private fun ProBenefitsCard() {
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Watchmaker Pro Bench Capabilities", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.pro_benefits_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "• Unlimited Watch Vault & multi-session drift analytics matrix",
+                stringResource(R.string.pro_benefit_vault),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "• Branded 6-Position COSC PDF Timing Certificate export",
+                stringResource(R.string.pro_benefit_pdf),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "• Unlimited Gemini 2.5 Flash caliber & lift-angle photo triage",
+                stringResource(R.string.pro_benefit_ai),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "• Encrypted multi-device Cloud Firestore bench sync",
+                stringResource(R.string.pro_benefit_sync),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -242,12 +240,15 @@ private fun PlanOptionCard(
                     Text(plan.title, style = MaterialTheme.typography.titleSmall)
                     if (plan.isBestValue) {
                         Badge(containerColor = MaterialTheme.colorScheme.primary) {
-                            Text("BEST VALUE", color = MaterialTheme.colorScheme.onPrimary)
+                            Text(
+                                text = stringResource(R.string.pro_best_value_badge),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
                         }
                     }
                 }
                 Text(
-                    text = "${plan.priceDisplay} ${plan.periodLabel}",
+                    text = stringResource(R.string.pro_plan_price_fmt, plan.priceDisplay, plan.periodLabel),
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -255,7 +256,7 @@ private fun PlanOptionCard(
                 onClick = onClick,
                 modifier = Modifier.testTag("buy_btn_${plan.productId}"),
             ) {
-                Text("Select")
+                Text(stringResource(R.string.btn_select))
             }
         }
     }
