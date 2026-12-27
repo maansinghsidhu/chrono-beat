@@ -3,8 +3,8 @@ package com.northfield.chronobeat
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -35,7 +35,11 @@ class ChronoBeatUiTest {
 
         composeRule.onNodeWithTag("deck_tab_caliber_gain").performScrollTo().performClick()
         composeRule.onNodeWithTag("caliber_chip_omega_8800").performScrollTo().performClick()
-        composeRule.onNodeWithTag("lift_angle_value").performScrollTo().assertTextContains("38.0°")
+        composeRule.waitUntilExactlyOneExists(
+            hasTestTag("lift_angle_value") and hasText("38.0°", substring = true),
+            timeoutMillis = 4_000,
+        )
+        composeRule.onNodeWithTag("lift_angle_value").performScrollTo().assertIsDisplayed()
     }
 
     @OptIn(ExperimentalTestApi::class)

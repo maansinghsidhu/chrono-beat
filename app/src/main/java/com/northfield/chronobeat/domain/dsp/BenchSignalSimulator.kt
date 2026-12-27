@@ -73,6 +73,7 @@ class BenchSignalSimulator(
                     packetSamples = packetSamples,
                 )
             }
+            if (eventSample + packetSamples > frameEndSample) break
             beatIndex++
         }
 
