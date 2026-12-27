@@ -49,7 +49,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -260,13 +262,26 @@ private fun readJsonBackup(
     importer: (String) -> Unit,
 ) {
     scope.launch(Dispatchers.IO) {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-            input.readNBytes(BenchExportCodec.MAX_IMPORT_BYTES + 1)
+        val text = context.contentResolver.openInputStream(uri)?.use { input ->
+            readBoundedUtf8(input, BenchExportCodec.MAX_IMPORT_BYTES + 1)
         }
-        if (bytes != null) {
-            importer(String(bytes, Charsets.UTF_8))
+        if (text != null) {
+            importer(text)
         }
     }
+}
+
+private fun readBoundedUtf8(input: InputStream, maxBytes: Int): String {
+    val buffer = ByteArray(8192)
+    val out = ByteArrayOutputStream()
+    var remaining = maxBytes
+    while (remaining > 0) {
+        val read = input.read(buffer, 0, minOf(buffer.size, remaining))
+        if (read <= 0) break
+        out.write(buffer, 0, read)
+        remaining -= read
+    }
+    return String(out.toByteArray(), Charsets.UTF_8)
 }
 
 private fun sharePlainSummary(context: Context, session: TimingSessionRecord) {

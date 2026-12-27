@@ -1,5 +1,6 @@
 package com.northfield.chronobeat.service
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -17,7 +18,9 @@ class CoscTileService : TileService() {
         qsTile?.apply {
             state = Tile.STATE_INACTIVE
             label = "6-Pos COSC"
-            subtitle = "ChronoBeat"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                subtitle = "ChronoBeat"
+            }
             updateTile()
         }
     }
@@ -37,8 +40,14 @@ class CoscTileService : TileService() {
             )
             startActivityAndCollapse(pendingIntent)
         } else {
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
+            launchLegacyTileActivity(intent)
         }
+    }
+
+    // Safe fallback strictly called only on API < 34 where PendingIntent overload does not exist.
+    @Suppress("DEPRECATION")
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun launchLegacyTileActivity(intent: Intent) {
+        startActivityAndCollapse(intent)
     }
 }

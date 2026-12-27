@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.Firebase
@@ -121,7 +123,13 @@ class FirebaseSyncAndAiRepository(private val context: Context) {
                 val request = GetCredentialRequest.Builder()
                     .addCredentialOption(googleIdOption)
                     .build()
-                val result = CredentialManager.create(activityContext).getCredential(activityContext, request)
+                val result = try {
+                    CredentialManager.create(activityContext).getCredential(activityContext, request)
+                } catch (_: NoCredentialException) {
+                    error("No Google account credentials available on this device.")
+                } catch (credErr: GetCredentialException) {
+                    error(credErr.errorMessage?.toString() ?: "Google Sign-In failed.")
+                }
                 val tokenCred = GoogleIdTokenCredential.createFrom(result.credential.data)
                 val firebaseCred = GoogleAuthProvider.getCredential(tokenCred.idToken, null)
                 auth.signInWithCredential(firebaseCred).await()
