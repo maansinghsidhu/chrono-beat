@@ -108,11 +108,8 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     )
     val uiState: StateFlow<ChronoBeatUiState> = _uiState.asStateFlow()
 
-    val preferences: StateFlow<BenchPreferences> = prefsRepo.preferencesFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        BenchPreferences(),
-    )
+    private val _preferences = MutableStateFlow(BenchPreferences())
+    val preferences: StateFlow<BenchPreferences> = _preferences.asStateFlow()
 
     val entitlement: StateFlow<EntitlementUiState> = billingRepo.state
 
@@ -129,11 +126,14 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var captureJob: Job? = null
+    private var localPrefsDirty = false
 
     init {
         viewModelScope.launch {
-            prefsRepo.preferencesFlow.collect { prefs ->
-                val preset = CaliberCatalog.findById(prefs.selectedCaliberId)
+            val loaded = prefsRepo.snapshot()
+            if (!localPrefsDirty) {
+                _preferences.value = loaded
+                val preset = CaliberCatalog.findById(loaded.selectedCaliberId)
                 _uiState.update { it.copy(selectedCaliber = preset) }
             }
         }
@@ -340,44 +340,59 @@ class ChronoBeatViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun selectCaliberPreset(preset: CaliberPreset) {
-        viewModelScope.launch {
+        localPrefsDirty = true
+        _preferences.update {
+            it.copy(
+                selectedCaliberId = preset.id,
+                liftAngleDeg = preset.liftAngleDeg,
+                manualBphOverride = null,
+            )
+        }
+        _uiState.update {
+            it.copy(
+                selectedCaliber = preset,
+                bannerMessage = "Caliber: ${preset.name} (${preset.bph} BPH, " +
+                    "${preset.liftAngleDeg.toInt()}° lift)",
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setCaliberAndLift(preset.id, preset.liftAngleDeg, null)
-            _uiState.update {
-                it.copy(
-                    selectedCaliber = preset,
-                    bannerMessage = "Caliber: ${preset.name} (${preset.bph} BPH, " +
-                        "${preset.liftAngleDeg.toInt()}° lift)",
-                )
-            }
         }
     }
 
     fun updateLiftAngle(angleDeg: Double) {
-        viewModelScope.launch {
-            prefsRepo.setLiftAngle(angleDeg)
+        val clamped = angleDeg.coerceIn(30.0, 68.0)
+        _preferences.update { it.copy(liftAngleDeg = clamped) }
+        viewModelScope.launch(Dispatchers.IO) {
+            prefsRepo.setLiftAngle(clamped)
         }
     }
 
     fun updateNoiseGate(threshold: Float) {
-        viewModelScope.launch {
-            prefsRepo.setNoiseGateThreshold(threshold)
+        val clamped = threshold.coerceIn(0.05f, 0.95f)
+        _preferences.update { it.copy(noiseGateThreshold = clamped) }
+        viewModelScope.launch(Dispatchers.IO) {
+            prefsRepo.setNoiseGateThreshold(clamped)
         }
     }
 
     fun updateMicGainProfile(profile: MicGainProfile) {
-        viewModelScope.launch {
+        _preferences.update { it.copy(micGainProfile = profile) }
+        viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setMicGainProfile(profile)
         }
     }
 
     fun updateManualBphOverride(bph: Int?) {
-        viewModelScope.launch {
+        _preferences.update { it.copy(manualBphOverride = bph) }
+        viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setManualBphOverride(bph)
         }
     }
 
     fun setDynamicColor(enabled: Boolean) {
-        viewModelScope.launch {
+        _preferences.update { it.copy(dynamicColorEnabled = enabled) }
+        viewModelScope.launch(Dispatchers.IO) {
             prefsRepo.setDynamicColorEnabled(enabled)
         }
     }

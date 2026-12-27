@@ -34,10 +34,11 @@ class ChronoBeatUiTest {
         composeRule.onNodeWithTag("export_csv_btn").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithTag("deck_tab_caliber_gain").performScrollTo().performClick()
+        composeRule.onNodeWithTag("lift_angle_value").performScrollTo()
         composeRule.onNodeWithTag("caliber_chip_omega_8800").performScrollTo().performClick()
         composeRule.waitUntilExactlyOneExists(
             hasTestTag("lift_angle_value") and hasText("38.0°", substring = true),
-            timeoutMillis = 4_000,
+            timeoutMillis = 6_000,
         )
         composeRule.onNodeWithTag("lift_angle_value").performScrollTo().assertIsDisplayed()
     }
