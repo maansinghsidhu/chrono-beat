@@ -130,6 +130,11 @@ ksp {
     arg("room.generateKotlin", "true")
 }
 
+// Prevent parallel Room KSP schema export race when assembleRelease and assembleDebug run together.
+tasks.matching { it.name == "kspReleaseKotlin" }.configureEach {
+    mustRunAfter("kspDebugKotlin")
+}
+
 detekt {
     buildUponDefaultConfig = true
     allRules = false
