@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,7 +10,7 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
-val keystoreProps = java.util.Properties().apply {
+val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) {
         file.inputStream().use { load(it) }
@@ -149,7 +151,12 @@ spotless {
     }
     kotlinGradle {
         target("*.gradle.kts")
-        ktlint("1.3.1")
+        ktlint("1.3.1").editorConfigOverride(
+            mapOf(
+                "ktlint_standard_max-line-length" to "disabled",
+                "ktlint_standard_function-signature" to "disabled",
+            ),
+        )
     }
 }
 
