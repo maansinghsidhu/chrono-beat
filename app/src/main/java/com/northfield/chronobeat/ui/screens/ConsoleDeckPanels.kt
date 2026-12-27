@@ -61,7 +61,7 @@ fun CoscWorkflowDeckPanel(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val pos = uiState.activePosition
         Text(
-            text = "${pos.code} — ${pos.title} (${pos.subtitle})",
+            text = stringResource(R.string.pos_heading_fmt, pos.code, pos.title, pos.subtitle),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -105,7 +105,7 @@ fun CoscWorkflowDeckPanel(
                 onClick = onRecordPosition,
                 modifier = Modifier.testTag("record_position_btn"),
             ) {
-                Text("Record ${uiState.activePosition.code}")
+                Text(stringResource(R.string.btn_record_pos_fmt, uiState.activePosition.code))
             }
             FilledTonalButton(
                 onClick = onSaveSession,
@@ -135,14 +135,17 @@ fun CoscWorkflowDeckPanel(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = "6-Position Summary (${summary.completedCount}/6)",
+                    text = stringResource(R.string.cosc_summary_title_fmt, summary.completedCount),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 val meanSign = if (summary.meanRateSecPerDay >= 0) "+" else ""
                 Text(
-                    text = "Mean: $meanSign${String.format(Locale.US, "%.1f", summary.meanRateSecPerDay)} s/d · " +
-                        "Delta: ${String.format(Locale.US, "%.1f", summary.positionalDeltaSecPerDay)} s/d · " +
-                        "Beat Err: ${String.format(Locale.US, "%.1f", summary.maxBeatErrorMs)} ms",
+                    text = stringResource(
+                        R.string.cosc_summary_metrics_fmt,
+                        "$meanSign${String.format(Locale.US, "%.1f", summary.meanRateSecPerDay)}",
+                        String.format(Locale.US, "%.1f", summary.positionalDeltaSecPerDay),
+                        String.format(Locale.US, "%.1f", summary.maxBeatErrorMs),
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -183,7 +186,15 @@ fun CaliberAndGainDeckPanel(
                 FilterChip(
                     selected = uiState.selectedCaliber.id == preset.id,
                     onClick = { onSelectCaliberPreset(preset) },
-                    label = { Text("${preset.name} (${preset.liftAngleDeg.toInt()}°)") },
+                    label = {
+                        Text(
+                            stringResource(
+                                R.string.caliber_chip_fmt,
+                                preset.name,
+                                preset.liftAngleDeg.toInt(),
+                            ),
+                        )
+                    },
                     modifier = Modifier.testTag("caliber_chip_${preset.id}"),
                 )
             }
@@ -203,7 +214,10 @@ fun CaliberAndGainDeckPanel(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "${String.format(Locale.US, "%.1f", prefs.liftAngleDeg)}°",
+                        text = stringResource(
+                            R.string.lift_angle_value_fmt,
+                            String.format(Locale.US, "%.1f", prefs.liftAngleDeg),
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.testTag("lift_angle_value"),
@@ -234,7 +248,7 @@ fun CaliberAndGainDeckPanel(
             FilterChip(
                 selected = prefs.manualBphOverride == null,
                 onClick = { onManualBphChange(null) },
-                label = { Text("Auto") },
+                label = { Text(stringResource(R.string.bph_auto)) },
                 modifier = Modifier.testTag("bph_auto_chip"),
             )
             CaliberCatalog.supportedBphRates.forEach { bph ->
@@ -286,7 +300,7 @@ fun SessionLogDeckPanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Saved Sessions (${sessions.size})",
+                text = stringResource(R.string.saved_sessions_title_fmt, sessions.size),
                 style = MaterialTheme.typography.titleSmall,
             )
             FilledTonalButton(
@@ -330,8 +344,8 @@ fun SessionLogDeckPanel(
     pendingDeleteId?.let { targetId ->
         AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
-            title = { Text("Delete timing session?") },
-            text = { Text("This removes the saved 6-position bench log from local storage.") },
+            title = { Text(stringResource(R.string.dialog_delete_session_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_session_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -339,12 +353,12 @@ fun SessionLogDeckPanel(
                         pendingDeleteId = null
                     },
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.btn_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeleteId = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.btn_cancel))
                 }
             },
         )
@@ -379,7 +393,12 @@ private fun SessionHistoryCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(session.watchName, style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "${session.caliberName} · ${session.bph} BPH · ${session.positions.size} pos",
+                        stringResource(
+                            R.string.session_meta_fmt,
+                            session.caliberName,
+                            session.bph,
+                            session.positions.size,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -392,21 +411,30 @@ private fun SessionHistoryCard(
                 }
             }
             Text(
-                text = "Mean $sign${String.format(Locale.US, "%.1f", session.meanRateSecPerDay)} s/d · " +
-                    "Delta ${String.format(Locale.US, "%.1f", session.positionalDeltaSecPerDay)} s/d · " +
-                    "Amp ${session.meanAmplitudeDeg.toInt()}°",
+                text = stringResource(
+                    R.string.session_metrics_fmt,
+                    "$sign${String.format(Locale.US, "%.1f", session.meanRateSecPerDay)}",
+                    String.format(Locale.US, "%.1f", session.positionalDeltaSecPerDay),
+                    session.meanAmplitudeDeg.toInt(),
+                ),
                 style = MaterialTheme.typography.labelMedium,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onExportText) {
                     Icon(Icons.Outlined.Share, contentDescription = null)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Share Text")
+                    Text(stringResource(R.string.btn_share_text))
                 }
                 FilledTonalButton(onClick = onExportPdf) {
                     Icon(Icons.Outlined.PictureAsPdf, contentDescription = null)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (isPro) "PDF Certificate" else "PDF (Pro)")
+                    Text(
+                        if (isPro) {
+                            stringResource(R.string.btn_pdf_certificate)
+                        } else {
+                            stringResource(R.string.btn_pdf_pro)
+                        },
+                    )
                 }
             }
         }

@@ -104,7 +104,11 @@ fun TimegrapherCanvas(
                     .padding(end = 8.dp),
             )
             Text(
-                text = "SNR ${frame.signalQualityPct}% · ${frame.activeBph} BPH",
+                text = stringResource(
+                    R.string.canvas_snr_bph_fmt,
+                    frame.signalQualityPct,
+                    frame.activeBph,
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
@@ -113,13 +117,14 @@ fun TimegrapherCanvas(
 
         Spacer(modifier = Modifier.height(6.dp))
 
+        val canvasCd = stringResource(R.string.canvas_cd_live_trace)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(172.dp)
                 .testTag("timegrapher_canvas")
                 .semantics {
-                    contentDescription = "Live timegrapher trace and oscilloscope"
+                    contentDescription = canvasCd
                 }
                 .pointerInput(noiseGateThreshold) {
                     detectDragGestures { change, dragAmount ->
@@ -181,7 +186,7 @@ fun TimegrapherCanvas(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "● TICK  ● TOCK  — NOISE GATE",
+                text = stringResource(R.string.canvas_legend_tick_tock),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

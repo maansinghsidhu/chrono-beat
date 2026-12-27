@@ -90,9 +90,12 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Material You Dynamic Color", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Off by default to preserve ChronoBeat Horological Brass & Sapphire palette.",
+                            text = stringResource(R.string.settings_dynamic_color_title),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            stringResource(R.string.settings_dynamic_color_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -113,13 +116,22 @@ fun SettingsScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("Optional Cloud Bench Sync", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = stringResource(R.string.settings_cloud_sync_title),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                     Text(
                         text = if (cloudAuth.isSignedIn) {
-                            "Signed in as ${cloudAuth.userEmail ?: cloudAuth.userDisplayName ?: cloudAuth.userUid}"
+                            stringResource(
+                                R.string.settings_signed_in_fmt,
+                                cloudAuth.userEmail ?: cloudAuth.userDisplayName ?: cloudAuth.userUid.orEmpty(),
+                            )
                         } else {
-                            "Sign in with Google (tenant ${BuildConfig.FIREBASE_TENANT_ID}) to sync " +
-                                "your Watch Vault to Firestore (${BuildConfig.FIRESTORE_DATABASE_ID})."
+                            stringResource(
+                                R.string.settings_signin_desc_fmt,
+                                BuildConfig.FIREBASE_TENANT_ID,
+                                BuildConfig.FIRESTORE_DATABASE_ID,
+                            )
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -130,7 +142,7 @@ fun SettingsScreen(
                                 onClick = onSignInGoogle,
                                 modifier = Modifier.testTag("cloud_signin_btn"),
                             ) {
-                                Text("Google Sign-In")
+                                Text(stringResource(R.string.btn_google_signin))
                             }
                         } else {
                             FilledTonalButton(
@@ -140,10 +152,16 @@ fun SettingsScreen(
                             ) {
                                 Icon(Icons.Outlined.CloudSync, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (cloudAuth.isSyncing) "Syncing..." else "Sync Now")
+                                Text(
+                                    if (cloudAuth.isSyncing) {
+                                        stringResource(R.string.btn_syncing)
+                                    } else {
+                                        stringResource(R.string.btn_sync_now)
+                                    },
+                                )
                             }
                             OutlinedButton(onClick = onSignOutGoogle) {
-                                Text("Sign Out")
+                                Text(stringResource(R.string.btn_sign_out))
                             }
                         }
                     }
@@ -165,13 +183,16 @@ fun SettingsScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("Local Backup & Legal", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = stringResource(R.string.settings_backup_legal_title),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onExportJsonBackup) {
-                            Text("Export JSON")
+                            Text(stringResource(R.string.btn_export_json))
                         }
                         OutlinedButton(onClick = onImportJsonBackup) {
-                            Text("Import JSON")
+                            Text(stringResource(R.string.btn_import_json))
                         }
                     }
                     OutlinedButton(
@@ -180,11 +201,14 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Outlined.Policy, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Privacy Policy")
+                        Text(stringResource(R.string.btn_privacy_policy))
                     }
                     Text(
-                        text = "ChronoBeat v${BuildConfig.VERSION_NAME} " +
-                            "(${BuildConfig.VERSION_CODE}) · Northfield Software LTD",
+                        text = stringResource(
+                            R.string.settings_version_footer_fmt,
+                            BuildConfig.VERSION_NAME,
+                            BuildConfig.VERSION_CODE,
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

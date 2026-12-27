@@ -225,12 +225,19 @@ private fun BenchHeader(
                     )
                     if (tier == AppTier.PRO) {
                         Badge(containerColor = MaterialTheme.colorScheme.primary) {
-                            Text("PRO", color = MaterialTheme.colorScheme.onPrimary)
+                            Text(
+                                text = stringResource(R.string.pro_badge),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
                         }
                     }
                 }
                 Text(
-                    text = "${uiState.selectedCaliber.name} · ${uiState.frame.activeBph} BPH",
+                    text = stringResource(
+                        R.string.caliber_bph_fmt,
+                        uiState.selectedCaliber.name,
+                        uiState.frame.activeBph,
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -361,7 +368,7 @@ private fun MetricHudStrip(frame: TimegrapherFrame, liftAngleDeg: Double) {
     ) {
         HudTile(
             label = stringResource(R.string.hud_rate),
-            value = "$rateValue s/d",
+            value = stringResource(R.string.hud_rate_value_fmt, rateValue),
             highlight = true,
             modifier = Modifier
                 .widthIn(min = 104.dp)
@@ -370,7 +377,7 @@ private fun MetricHudStrip(frame: TimegrapherFrame, liftAngleDeg: Double) {
         )
         HudTile(
             label = stringResource(R.string.hud_beat_error),
-            value = "$beatErrValue ms",
+            value = stringResource(R.string.hud_beat_err_value_fmt, beatErrValue),
             highlight = false,
             modifier = Modifier
                 .widthIn(min = 104.dp)
@@ -378,7 +385,11 @@ private fun MetricHudStrip(frame: TimegrapherFrame, liftAngleDeg: Double) {
                 .testTag("hud_beat_error_value"),
         )
         HudTile(
-            label = "${stringResource(R.string.hud_amplitude)} (${liftAngleDeg.toInt()}°)",
+            label = stringResource(
+                R.string.hud_amplitude_title_fmt,
+                stringResource(R.string.hud_amplitude),
+                liftAngleDeg.toInt(),
+            ),
             value = ampValue,
             highlight = false,
             modifier = Modifier

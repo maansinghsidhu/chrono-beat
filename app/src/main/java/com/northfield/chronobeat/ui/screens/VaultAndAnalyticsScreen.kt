@@ -84,10 +84,13 @@ fun VaultAndAnalyticsScreen(
                 },
                 actions = {
                     IconButton(onClick = onExportJsonBackup, modifier = Modifier.testTag("vault_export_json_btn")) {
-                        Icon(Icons.Outlined.Upload, contentDescription = "Export JSON backup")
+                        Icon(Icons.Outlined.Upload, contentDescription = stringResource(R.string.cd_export_json_backup))
                     }
                     IconButton(onClick = onImportJsonBackup, modifier = Modifier.testTag("vault_import_json_btn")) {
-                        Icon(Icons.Outlined.Download, contentDescription = "Import JSON backup")
+                        Icon(
+                            Icons.Outlined.Download,
+                            contentDescription = stringResource(R.string.cd_import_json_backup),
+                        )
                     }
                 },
             )
@@ -107,9 +110,9 @@ fun VaultAndAnalyticsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val limitText = if (tier == AppTier.PRO) {
-                    "Unlimited Vault (Pro)"
+                    stringResource(R.string.vault_unlimited_pro)
                 } else {
-                    "${watches.size}/${ChronoBeatViewModel.FREE_WATCH_LIMIT} Free Slots"
+                    stringResource(R.string.vault_free_slots_fmt, watches.size, ChronoBeatViewModel.FREE_WATCH_LIMIT)
                 }
                 Text(limitText, style = MaterialTheme.typography.titleSmall)
                 Button(
@@ -118,7 +121,7 @@ fun VaultAndAnalyticsScreen(
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Add Watch")
+                    Text(stringResource(R.string.btn_add_watch))
                 }
             }
 
@@ -166,8 +169,8 @@ fun VaultAndAnalyticsScreen(
         if (target != null) {
             AlertDialog(
                 onDismissRequest = { pendingDeleteWatchId = null },
-                title = { Text("Remove ${target.name}?") },
-                text = { Text("This deletes the watch profile from your local Watch Vault.") },
+                title = { Text(stringResource(R.string.dialog_remove_watch_title_fmt, target.name)) },
+                text = { Text(stringResource(R.string.dialog_remove_watch_body)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -175,12 +178,12 @@ fun VaultAndAnalyticsScreen(
                             pendingDeleteWatchId = null
                         },
                     ) {
-                        Text("Delete")
+                        Text(stringResource(R.string.btn_delete))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { pendingDeleteWatchId = null }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.btn_cancel))
                     }
                 },
             )
@@ -216,25 +219,37 @@ private fun WatchVaultCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(watch.name, style = MaterialTheme.typography.titleMedium)
+                    val brandLabel = watch.brand.ifBlank { stringResource(R.string.watch_mechanical_fallback) }
                     Text(
-                        "${watch.brand.ifBlank { "Mechanical" }} · ${watch.caliberName} · " +
-                            "${watch.bph} BPH · ${watch.liftAngleDeg.toInt()}°",
+                        stringResource(
+                            R.string.watch_card_meta_fmt,
+                            brandLabel,
+                            watch.caliberName,
+                            watch.bph,
+                            watch.liftAngleDeg.toInt(),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete watch")
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.cd_delete_watch))
                 }
             }
             if (watch.lastServiceDateText.isNotBlank()) {
                 Text(
-                    "Last Service: ${watch.lastServiceDateText}",
+                    stringResource(R.string.watch_last_service_fmt, watch.lastServiceDateText),
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
             FilledTonalButton(onClick = onArmBench) {
-                Text(if (isActive) "Active on Bench" else "Arm Bench")
+                Text(
+                    if (isActive) {
+                        stringResource(R.string.btn_active_on_bench)
+                    } else {
+                        stringResource(R.string.btn_arm_bench)
+                    },
+                )
             }
         }
     }
@@ -254,29 +269,32 @@ private fun DriftMatrixSection(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Positional Delta & Drift Analytics", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.drift_matrix_title), style = MaterialTheme.typography.titleSmall)
             if (!isPro) {
                 Text(
-                    "Unlock historical multi-session rate drift trends and positional matrix " +
-                        "comparison with ChronoBeat Pro.",
+                    stringResource(R.string.drift_matrix_pro_upsell),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedButton(onClick = onUpgradeToPro) {
-                    Text("Explore Pro Analytics")
+                    Text(stringResource(R.string.btn_explore_pro_analytics))
                 }
             } else if (sessions.isEmpty()) {
                 Text(
-                    "Record timing sessions on the console to populate the positional delta matrix.",
+                    stringResource(R.string.drift_matrix_empty),
                     style = MaterialTheme.typography.bodySmall,
                 )
             } else {
                 sessions.take(5).forEach { s ->
                     val sign = if (s.meanRateSecPerDay >= 0) "+" else ""
                     Text(
-                        "${s.watchName}: $sign${String.format(Locale.US, "%.1f", s.meanRateSecPerDay)} s/d " +
-                            "(Δ ${String.format(Locale.US, "%.1f", s.positionalDeltaSecPerDay)} s/d, " +
-                            "Beat ${String.format(Locale.US, "%.1f", s.maxBeatErrorMs)} ms)",
+                        stringResource(
+                            R.string.drift_matrix_row_fmt,
+                            s.watchName,
+                            "$sign${String.format(Locale.US, "%.1f", s.meanRateSecPerDay)}",
+                            String.format(Locale.US, "%.1f", s.positionalDeltaSecPerDay),
+                            String.format(Locale.US, "%.1f", s.maxBeatErrorMs),
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
@@ -299,7 +317,7 @@ private fun AddWatchDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Watch to Vault") },
+        title = { Text(stringResource(R.string.dialog_add_watch_title)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -308,34 +326,34 @@ private fun AddWatchDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Watch Name (e.g. SKX007)") },
+                    label = { Text(stringResource(R.string.field_watch_name)) },
                     singleLine = true,
                     modifier = Modifier.testTag("watch_name_input"),
                 )
                 OutlinedTextField(
                     value = brand,
                     onValueChange = { brand = it },
-                    label = { Text("Brand") },
+                    label = { Text(stringResource(R.string.field_brand)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = caliber,
                     onValueChange = { caliber = it },
-                    label = { Text("Caliber") },
+                    label = { Text(stringResource(R.string.field_caliber)) },
                     singleLine = true,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = bphText,
                         onValueChange = { bphText = it.filter(Char::isDigit) },
-                        label = { Text("BPH") },
+                        label = { Text(stringResource(R.string.field_bph)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = liftText,
                         onValueChange = { liftText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                        label = { Text("Lift°") },
+                        label = { Text(stringResource(R.string.field_lift_deg)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -343,7 +361,7 @@ private fun AddWatchDialog(
                 OutlinedTextField(
                     value = serviceDate,
                     onValueChange = { serviceDate = it },
-                    label = { Text("Last Service (YYYY-MM)") },
+                    label = { Text(stringResource(R.string.field_last_service)) },
                     singleLine = true,
                 )
             }
@@ -366,12 +384,12 @@ private fun AddWatchDialog(
                 },
                 modifier = Modifier.testTag("confirm_add_watch_btn"),
             ) {
-                Text("Save")
+                Text(stringResource(R.string.btn_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.btn_cancel))
             }
         },
     )
